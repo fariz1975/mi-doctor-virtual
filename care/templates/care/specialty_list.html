@@ -1,0 +1,28 @@
+{% extends 'care/base.html' %}
+{% block title %}Especialidades{% endblock %}
+{% block page_title %}Especialidades{% endblock %}
+{% block content %}
+<section class="module-header">
+  <div>
+    <p class="eyebrow">Gestion clinica</p>
+    <h2>Especialidades medicas</h2>
+    <span>Define la oferta de atencion para organizar doctores, turnos y teleconsultas.</span>
+  </div>
+  <a class="primary" href="{% url 'specialty_create' %}">Crear especialidad</a>
+</section>
+
+<section class="specialty-grid">
+  {% for specialty in specialties %}
+    <article class="app-panel specialty-card">
+      <span class="status-pill {% if specialty.active %}ok{% else %}off{% endif %}">{{ specialty.active|yesno:"Activa,Inactiva" }}</span>
+      <h2>{{ specialty.name }}</h2>
+      <p>{{ specialty.description|default:"Sin descripcion registrada." }}</p>
+      <strong>{{ specialty.total }} doctores</strong>
+    </article>
+  {% empty %}
+    <article class="app-panel">
+      <p class="empty">No hay especialidades registradas.</p>
+    </article>
+  {% endfor %}
+</section>
+{% endblock %}

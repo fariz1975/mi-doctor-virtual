@@ -1,0 +1,167 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Mi Doctor Virtual{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'care/styles.css' %}?v=20260707-app">
+  <script defer src="{% static 'care/mivo-widget.js' %}?v=20260707-app"></script>
+  <style>
+    body.app-page{margin:0;background:#f4f7fb;color:#101828;font-family:Arial,Helvetica,sans-serif}
+    .app-layout{display:grid;grid-template-columns:288px minmax(0,1fr);min-height:100vh}
+    .app-sidebar{height:100vh;position:sticky;top:0;background:#0d2f4f;color:#fff;display:flex;flex-direction:column}
+    .sidebar-brand{display:flex;align-items:center;gap:12px;min-height:96px;padding:22px 20px}
+    .brand-icon-img{width:52px!important;height:52px!important;max-width:52px!important;max-height:52px!important;border-radius:16px;object-fit:cover;background:#fff;display:block}
+    .side-nav{display:grid;gap:4px;padding:18px 12px 24px;overflow:auto}
+    .side-nav a{display:flex;align-items:center;gap:12px;min-height:46px;padding:10px 12px;border-radius:8px;color:#edf7ff;text-decoration:none;font-weight:800}
+    .side-nav a span{display:grid;place-items:center;width:32px;height:26px;border-radius:7px;background:rgba(255,255,255,.09);color:#a9c5de;font-size:11px}
+    .nav-section{margin:18px 10px 8px;color:#8fb9dd;font-size:11px;font-weight:900;letter-spacing:.16em;text-transform:uppercase}
+    .sidebar-user{margin-top:auto;display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:16px;background:rgba(0,0,0,.16)}
+    .user-avatar{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#bb1830;color:#fff;font-weight:900}
+    .app-topbar{min-height:94px;padding:20px 36px;background:rgba(255,255,255,.94);border-bottom:1px solid #dbe5ef;display:flex;align-items:center;justify-content:space-between}
+    .app-topbar h1{margin:6px 0 0;color:#10233f;font-size:32px;line-height:1;font-weight:900}
+    .app-content{width:auto;margin:0;padding:28px 36px 46px}
+    .dr-mivo-fab{position:fixed;right:26px;bottom:24px;z-index:20;display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 16px 8px 8px;border-radius:999px;background:#fff;color:#10233f;text-decoration:none;font-weight:900;box-shadow:0 18px 46px rgba(16,35,63,.24);border:1px solid #dbe5ef}
+    .dr-mivo-fab img{width:48px!important;height:48px!important;max-width:48px!important;max-height:48px!important;border-radius:50%;object-fit:cover;display:block}
+    .dr-mivo-fab span{display:grid;line-height:1.1}.dr-mivo-fab small{color:#667085;font-size:12px;font-weight:800}
+    @media(max-width:1080px){.app-layout{grid-template-columns:1fr}.app-sidebar{position:relative;height:auto}.side-nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:640px){.dr-mivo-fab{right:14px;bottom:14px;padding:8px}.dr-mivo-fab span{display:none}}
+  </style>
+</head>
+<body class="{% block body_class %}app-page{% endblock %}">
+  {% if user.is_authenticated %}
+    <div class="app-layout">
+      <aside class="app-sidebar">
+        <div class="sidebar-brand">
+          <img class="brand-icon-img" src="{% static 'care/img/dr-mivo-icon.png' %}" width="52" height="52" alt="Dr. Mivo">
+          <div>
+            <strong>Mi Doctor Virtual</strong>
+            <span>Salud rural conectada</span>
+          </div>
+        </div>
+
+        <nav class="side-nav">
+          {% if user.care_profile.role == 'paciente' %}
+          <span class="nav-section">Mi atencion</span>
+          <a href="{% url 'patient_portal' %}"><span>01</span>Mi salud</a>
+          <a href="{% url 'patient_book_appointment' %}"><span>02</span>Solicitar cita</a>
+          <a href="{% url 'account_settings' %}"><span>03</span>Mi cuenta</a>
+          <a href="{% url 'whatsapp_flow' %}"><span>04</span>WhatsApp</a>
+          {% elif user.care_profile.role == 'medico' %}
+          <span class="nav-section">Medico</span>
+          <a href="{% url 'dashboard' %}"><span>01</span>Panel medico</a>
+          <a href="{% url 'appointment_list' %}"><span>02</span>Mis citas</a>
+          <a href="{% url 'patient_list' %}"><span>03</span>Pacientes</a>
+          <a href="{% url 'referral_list' %}"><span>04</span>Derivaciones</a>
+          <a href="{% url 'prescription_list' %}"><span>05</span>Recetas</a>
+          <a href="{% url 'exam_order_list' %}"><span>06</span>Ordenes</a>
+          <a href="{% url 'slot_list' %}"><span>07</span>Agenda</a>
+          <a href="{% url 'account_settings' %}"><span>08</span>Mi cuenta</a>
+          {% elif user.care_profile.role == 'enfermero' %}
+          <span class="nav-section">Enfermeria</span>
+          <a href="{% url 'dashboard' %}"><span>01</span>Panel enfermeria</a>
+          <a href="{% url 'patient_list' %}"><span>02</span>Pacientes</a>
+          <a href="{% url 'patient_create' %}"><span>03</span>Nuevo paciente</a>
+          <a href="{% url 'vital_create' %}"><span>04</span>Signos vitales</a>
+          <a href="{% url 'reminder_list' %}"><span>05</span>Recordatorios</a>
+          <a href="{% url 'appointment_list' %}"><span>06</span>Citas</a>
+          <a href="{% url 'device_list' %}"><span>07</span>IoT</a>
+          <a href="{% url 'account_settings' %}"><span>08</span>Mi cuenta</a>
+          {% else %}
+          <span class="nav-section">Atencion</span>
+          <a href="{% url 'dashboard' %}"><span>01</span>Panel principal</a>
+          <a href="{% url 'appointment_list' %}"><span>02</span>Citas</a>
+          <a href="{% url 'appointment_create' %}"><span>03</span>Nuevo turno</a>
+          <a href="{% url 'vital_create' %}"><span>04</span>Signos vitales</a>
+          <span class="nav-section">Gestion clinica</span>
+          <a href="{% url 'patient_list' %}"><span>05</span>Pacientes</a>
+          <a href="{% url 'doctor_list' %}"><span>06</span>Doctores</a>
+          <a href="{% url 'specialty_list' %}"><span>07</span>Especialidades</a>
+          <a href="{% url 'referral_list' %}"><span>08</span>Derivaciones</a>
+          <a href="{% url 'prescription_list' %}"><span>09</span>Recetas</a>
+          <a href="{% url 'exam_order_list' %}"><span>10</span>Ordenes</a>
+          <a href="{% url 'reminder_list' %}"><span>11</span>Recordatorios</a>
+          <a href="{% url 'device_list' %}"><span>12</span>IoT</a>
+          <a href="{% url 'slot_list' %}"><span>13</span>Agenda</a>
+          <a href="{% url 'whatsapp_flow' %}"><span>14</span>WhatsApp</a>
+          <a href="{% url 'patient_access_create' %}"><span>15</span>Acceso paciente</a>
+          <span class="nav-section">Sistema</span>
+          <a href="{% url 'account_settings' %}"><span>16</span>Mi cuenta</a>
+          <a href="/admin/"><span>17</span>Administracion</a>
+          {% endif %}
+        </nav>
+
+        <div class="sidebar-user">
+          <div class="user-avatar">{{ user.username|first|upper }}</div>
+          <div>
+            <strong>{{ user.get_full_name|default:user.username }}</strong>
+            <span>{% if user.care_profile %}{{ user.care_profile.get_role_display }}{% elif user.is_superuser %}Administrador{% else %}Personal de salud{% endif %}</span>
+          </div>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit">Salir</button>
+          </form>
+        </div>
+      </aside>
+
+      <div class="app-main">
+        <header class="app-topbar">
+          <div>
+            <span class="top-kicker">ULEAM - RECITEIS</span>
+            <h1>{% block page_title %}Panel principal{% endblock %}</h1>
+          </div>
+          <div class="top-actions">
+            <span>martes, 7 de julio</span>
+            {% if user.care_profile.role != 'paciente' %}
+            <a href="{% url 'doctor_create' %}">Nuevo doctor</a>
+            <a href="{% url 'slot_create' %}">Crear agenda</a>
+            {% endif %}
+          </div>
+        </header>
+        <main class="shell app-content">
+  {% else %}
+        <main class="shell">
+  {% endif %}
+
+          {% if messages %}
+            <section class="messages">
+              {% for message in messages %}
+                <div class="message {{ message.tags }}">{{ message }}</div>
+              {% endfor %}
+            </section>
+          {% endif %}
+
+          {% block content %}{% endblock %}
+
+        </main>
+        <section class="mivo-widget" data-draggable-bot data-bot-key="app-mivo">
+          <button class="mivo-widget-toggle" type="button" aria-label="Abrir Dr. Mivo">
+            <img src="{% static 'care/img/dr-mivo-icon.png' %}" width="52" height="52" alt="">
+            <span>Dr. Mivo<small>Chatbot clinico</small></span>
+          </button>
+          <div class="mivo-widget-panel" hidden data-endpoint="{% url 'mivo_widget_message' %}" data-csrf="{{ csrf_token }}">
+            <header>
+              <strong>Dr. Mivo</strong>
+              <button type="button" data-mivo-close>Cerrar</button>
+            </header>
+            <div class="mivo-widget-messages" aria-live="polite">
+              <p class="bot">Hola, soy Dr. Mivo. Puedo ayudar con citas, sintomas, recordatorios y orientacion inicial. El diagnostico lo confirma el medico real.</p>
+            </div>
+            <div class="mivo-quick-actions">
+              <button type="button" data-mivo-intent="cita">Citas</button>
+              <button type="button" data-mivo-text="Tengo una urgencia o signos de alarma">Urgencia</button>
+              <button type="button" data-mivo-text="Quiero revisar mis recordatorios">Recordatorios</button>
+            </div>
+            <form data-mivo-form>
+              <input name="message" placeholder="Escriba su consulta..." autocomplete="off">
+              <button type="submit">Enviar</button>
+            </form>
+          </div>
+        </section>
+  {% if user.is_authenticated %}
+      </div>
+    </div>
+  {% endif %}
+</body>
+</html>

@@ -1,0 +1,43 @@
+{% extends 'care/base.html' %}
+{% block title %}Pacientes{% endblock %}
+{% block content %}
+<section class="section-head page-head">
+  <div>
+    <p class="eyebrow">Historia clinica basica</p>
+    <h1>Pacientes</h1>
+  </div>
+  <a class="primary" href="{% url 'patient_create' %}">Nuevo paciente</a>
+</section>
+
+<form class="search" method="get">
+  <input name="q" value="{{ query }}" placeholder="Buscar por nombre, cedula, telefono o comunidad">
+  <button type="submit">Buscar</button>
+</form>
+
+<section class="panel table-panel">
+  <table>
+    <thead>
+      <tr>
+        <th>Paciente</th>
+        <th>Identificacion</th>
+        <th>WhatsApp</th>
+        <th>Parroquia</th>
+        <th>Acceso digital</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for patient in patients %}
+        <tr>
+          <td><a href="{{ patient.get_absolute_url }}">{{ patient.full_name }}</a></td>
+          <td>{{ patient.masked_id }}</td>
+          <td>{{ patient.phone }}</td>
+          <td>{{ patient.parish.name }}</td>
+          <td>{{ patient.get_digital_access_display }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">No se encontraron pacientes.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

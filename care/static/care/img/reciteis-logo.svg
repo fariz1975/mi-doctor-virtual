@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" role="img" aria-labelledby="title desc">
+  <title id="title">RECITEIS</title>
+  <desc id="desc">Marca academica textual RECITEIS para el piloto</desc>
+  <rect width="320" height="120" rx="18" fill="#ffffff"/>
+  <rect x="10" y="10" width="300" height="100" rx="14" fill="#142b55"/>
+  <path d="M50 76c24 0 28-32 54-32 12 0 21 6 28 16-7-20-20-32-39-32-30 0-36 36-62 36-8 0-15-3-21-8 7 13 20 20 40 20z" fill="#66d1c3"/>
+  <circle cx="118" cy="36" r="7" fill="#ffffff"/>
+  <text x="142" y="56" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="800" fill="#ffffff">RECITEIS</text>
+  <text x="144" y="82" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#bfe9ff">INVESTIGACION E INNOVACION</text>
+</svg>

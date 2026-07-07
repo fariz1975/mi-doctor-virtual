@@ -1,0 +1,26 @@
+{% extends 'care/base.html' %}
+{% block title %}Solicitar cita{% endblock %}
+{% block page_title %}Solicitar cita{% endblock %}
+{% block content %}
+<section class="module-header">
+  <div>
+    <p class="eyebrow">Agenda del paciente</p>
+    <h2>Escoger turno disponible</h2>
+    <span>Si tiene especialista asignado, puede solicitar cita directa con ese especialista. Tambien puede solicitar medicina general.</span>
+  </div>
+</section>
+<form class="panel form-grid" method="post">
+  {% csrf_token %}
+  {% for field in form %}
+    <label>
+      <span>{{ field.label }}</span>
+      {{ field }}
+      {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
+    </label>
+  {% endfor %}
+  <div class="form-actions">
+    <button class="primary" type="submit">Solicitar cita</button>
+    <a class="secondary" href="{% url 'patient_portal' %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

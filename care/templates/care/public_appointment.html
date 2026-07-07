@@ -1,0 +1,49 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solicitar cita | Mi Doctor Virtual</title>
+  <link rel="stylesheet" href="{% static 'care/styles.css' %}?v=20260707-app">
+  <script defer src="{% static 'care/mivo-widget.js' %}?v=20260707-app"></script>
+</head>
+<body class="public-page">
+  <main class="public-shell">
+    <section class="public-intro">
+      <img src="{% static 'care/img/dr-mivo-icon.png' %}" width="68" height="68" alt="">
+      <p class="eyebrow">Acceso sin registro</p>
+      <h1>Solicitar cita medica</h1>
+      <p>Si aun no tiene usuario, puede solicitar una cita en medicina general. El equipo de salud le contactara por WhatsApp o telefono.</p>
+      <a href="{% url 'login' %}">Volver al ingreso</a>
+    </section>
+    <form class="panel form-grid public-form" method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <label>
+          <span>{{ field.label }}</span>
+          {{ field }}
+          {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
+        </label>
+      {% endfor %}
+      <div class="form-actions">
+        <button class="primary" type="submit">Enviar solicitud</button>
+      </div>
+    </form>
+  </main>
+  <section class="mivo-widget login-floating-bot" data-draggable-bot data-bot-key="public-mivo">
+    <button class="mivo-widget-toggle" type="button" aria-label="Abrir Dr. Mivo">
+      <img src="{% static 'care/img/dr-mivo-icon.png' %}" width="52" height="52" alt="">
+      <span><strong>Dr. Mivo</strong><small>Ayuda para cita</small></span>
+    </button>
+    <div class="mivo-widget-panel" hidden data-endpoint="{% url 'mivo_widget_message' %}" data-csrf="{{ csrf_token }}">
+      <header><strong>Dr. Mivo</strong><button type="button" data-mivo-close>Cerrar</button></header>
+      <div class="mivo-widget-messages"><p class="bot">Puedo ayudarle a describir el motivo de consulta o identificar signos de alarma.</p></div>
+      <form data-mivo-form>
+        <input name="message" placeholder="Escriba su consulta..." autocomplete="off">
+        <button type="submit">Enviar</button>
+      </form>
+    </div>
+  </section>
+</body>
+</html>

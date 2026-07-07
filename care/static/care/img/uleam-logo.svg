@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" role="img" aria-labelledby="title desc">
+  <title id="title">ULEAM</title>
+  <desc id="desc">Marca academica textual ULEAM para el piloto</desc>
+  <rect width="320" height="120" rx="18" fill="#ffffff"/>
+  <rect x="10" y="10" width="300" height="100" rx="14" fill="#b7192b"/>
+  <circle cx="62" cy="60" r="34" fill="#ffffff"/>
+  <path d="M49 70h26c6 0 10-4 10-10V38h-12v20c0 3-2 5-5 5H56V38H44v22c0 6 4 10 5 10z" fill="#b7192b"/>
+  <text x="112" y="56" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="800" fill="#ffffff">ULEAM</text>
+  <text x="114" y="82" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#ffffff">EXTENSION CHONE</text>
+</svg>

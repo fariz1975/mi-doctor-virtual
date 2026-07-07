@@ -1,0 +1,65 @@
+{% extends 'care/base.html' %}
+{% block title %}Panel enfermeria{% endblock %}
+{% block page_title %}Panel enfermeria{% endblock %}
+{% block content %}
+<section class="role-hero nurse-hero">
+  <div>
+    <p>ENTORNO ENFERMERIA / PROMOTOR</p>
+    <h2>Registro, seguimiento y apoyo rural</h2>
+    <span>Gestiona solicitudes, signos vitales, recordatorios y acompanamiento a pacientes con baja alfabetizacion digital.</span>
+  </div>
+</section>
+
+<section class="ops-grid">
+  <article class="app-panel">
+    <div class="panel-head">
+      <h2>Solicitudes nuevas</h2>
+      <a href="{% url 'public_appointment_request' %}">Formulario publico</a>
+    </div>
+    <div class="compact-list">
+      {% for request_item in public_requests %}
+        <div class="work-row">
+          <span><strong>{{ request_item.full_name }}</strong><small>{{ request_item.phone }} - {{ request_item.reason }}</small></span>
+          <em>{{ request_item.get_status_display }}</em>
+        </div>
+      {% empty %}
+        <p class="empty">No hay solicitudes nuevas.</p>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="app-panel">
+    <div class="panel-head">
+      <h2>Alertas de signos</h2>
+      <a href="{% url 'vital_create' %}">Registrar signos</a>
+    </div>
+    <div class="compact-list">
+      {% for vital in alerts %}
+        <a class="work-row danger" href="{{ vital.patient.get_absolute_url }}">
+          <span><strong>{{ vital.patient.full_name }}</strong><small>PA {{ vital.systolic|default:"-" }}/{{ vital.diastolic|default:"-" }} - SpO2 {{ vital.oxygen_saturation|default:"-" }}</small></span>
+          <em>Revisar</em>
+        </a>
+      {% empty %}
+        <p class="empty">Sin alertas recientes.</p>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<section class="app-panel">
+  <div class="panel-head">
+    <h2>Recordatorios pendientes</h2>
+    <a href="{% url 'reminder_create' %}">Nuevo</a>
+  </div>
+  <div class="compact-list">
+    {% for reminder in reminders %}
+      <div class="work-row">
+        <span><strong>{{ reminder.patient.full_name }}</strong><small>{{ reminder.remind_at|date:"d/m/Y H:i" }} - {{ reminder.message|truncatechars:90 }}</small></span>
+        <em>{{ reminder.get_channel_display|default:reminder.channel }}</em>
+      </div>
+    {% empty %}
+      <p class="empty">No hay recordatorios pendientes.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

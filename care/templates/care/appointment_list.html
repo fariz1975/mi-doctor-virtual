@@ -1,0 +1,33 @@
+{% extends 'care/base.html' %}
+{% block title %}Citas{% endblock %}
+{% block page_title %}Citas{% endblock %}
+{% block content %}
+<section class="module-header">
+  <div>
+    <p class="eyebrow">Agenda clinica</p>
+    <h2>CRUD completo de citas</h2>
+    <span>Controle estado, preparacion, especialidad, medico asignado y reagendamiento.</span>
+  </div>
+  <a class="primary" href="{% url 'appointment_create' %}">Nueva cita</a>
+</section>
+<section class="app-panel">
+  <table class="app-table">
+    <thead><tr><th>Fecha</th><th>Paciente</th><th>Especialidad</th><th>Medico</th><th>Estado</th><th>Preparacion</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for appointment in appointments %}
+        <tr>
+          <td>{{ appointment.scheduled_for|date:"d/m/Y H:i" }}</td>
+          <td>{{ appointment.patient.full_name }}</td>
+          <td>{{ appointment.specialty.name|default:"-" }}</td>
+          <td>{{ appointment.doctor.get_full_name|default:appointment.doctor.username }}</td>
+          <td><span class="status-pill">{{ appointment.get_status_display }}</span></td>
+          <td>{{ appointment.get_readiness_status_display }}</td>
+          <td><a href="{% url 'appointment_update' appointment.pk %}">Editar</a> | <a href="{% url 'appointment_delete' appointment.pk %}">Eliminar</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7">No hay citas registradas.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

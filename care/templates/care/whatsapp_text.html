@@ -1,0 +1,16 @@
+{% extends 'care/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}WhatsApp{% endblock %}
+{% block content %}
+<section class="module-header">
+  <div>
+    <p class="eyebrow">Mensaje seguro</p>
+    <h2>{{ title }}</h2>
+    <span>Este texto puede copiarse y enviarse por WhatsApp; el documento formal queda guardado en la plataforma.</span>
+  </div>
+  <button class="primary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('wa-text').innerText)">Copiar texto</button>
+</section>
+<section class="app-panel">
+  <pre id="wa-text" class="whatsapp-copy">{{ text }}</pre>
+</section>
+{% endblock %}

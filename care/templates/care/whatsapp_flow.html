@@ -1,0 +1,36 @@
+{% extends 'care/base.html' %}
+{% block title %}Flujo WhatsApp{% endblock %}
+{% block content %}
+<section class="section-head page-head">
+  <div>
+    <p class="eyebrow">Canal principal para pacientes</p>
+    <h1>Dr. Mivo por WhatsApp</h1>
+    <p class="lead">El mismo flujo del chat web se puede conectar a WhatsApp: primero enfermeria virtual, luego orientacion y escalamiento al medico real.</p>
+  </div>
+  <a class="primary" href="{% url 'virtual_doctor' %}">Probar Dr. Mivo</a>
+</section>
+
+<section class="phone-demo">
+  <div class="phone">
+    <div class="chat incoming">Hola, soy Dr. Mivo de Mi Doctor Virtual. Primero recogere datos basicos para su teleconsulta.</div>
+    <div class="chat incoming">1. Nombre y edad<br>2. Comunidad<br>3. Sintoma principal<br>4. Desde cuando empezo<br>5. Presion si la tiene<br>6. Enfermedades o medicamentos</div>
+    <div class="chat outgoing">Maria, 68 años, Canuto. Dolor de cabeza desde ayer. Presion 150/95. Tengo hipertension.</div>
+    <div class="chat incoming urgent">Sus datos requieren revision por personal de salud. Voy a priorizar su solicitud. El diagnostico lo dara el medico real.</div>
+    <div class="chat incoming">Si tiene dolor de pecho, falta de aire, desmayo o empeora, acuda al centro de salud mas cercano.</div>
+  </div>
+  <div class="panel">
+    <h2>Implementacion recomendada</h2>
+    <ul class="plain-list">
+      <li>WhatsApp Business recibe el mensaje del paciente.</li>
+      <li>Django guarda la conversacion en una sesion de Dr Virtual.</li>
+      <li>El motor IA clasifica riesgo y resume la preconsulta.</li>
+      <li>Enfermeria o medicina revisa los casos priorizados.</li>
+      <li>El sistema envia recordatorios, turnos y enlaces de teleconsulta.</li>
+    </ul>
+    <div class="clinical-note">
+      <strong>Control clinico</strong>
+      <p>La IA solo apoya triaje, seguimiento y preparacion de consulta. No reemplaza al profesional de salud.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

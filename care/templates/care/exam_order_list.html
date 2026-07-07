@@ -1,0 +1,31 @@
+{% extends 'care/base.html' %}
+{% block title %}Ordenes de examenes{% endblock %}
+{% block page_title %}Ordenes{% endblock %}
+{% block content %}
+<section class="module-header">
+  <div>
+    <p class="eyebrow">Examenes y resultados</p>
+    <h2>Ordenes de examenes</h2>
+    <span>Evita viajes innecesarios: la cita puede quedar pendiente hasta recibir y revisar resultados.</span>
+  </div>
+  <a class="primary" href="{% url 'exam_order_create' %}">Nueva orden</a>
+</section>
+<section class="app-panel">
+  <table class="app-table">
+    <thead><tr><th>Codigo</th><th>Paciente</th><th>Medico</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for item in orders %}
+        <tr>
+          <td><strong>{{ item.code }}</strong><small>{{ item.created_at|date:"d/m/Y H:i" }}</small></td>
+          <td>{{ item.patient.full_name }}</td>
+          <td>{{ item.doctor.get_full_name|default:item.doctor.username }}</td>
+          <td><span class="status-pill">{{ item.get_status_display }}</span></td>
+          <td><a href="{% url 'exam_order_pdf' item.pk %}">PDF/Imprimir</a> | <a href="{% url 'exam_order_whatsapp' item.pk %}">WhatsApp</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">No hay ordenes registradas.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

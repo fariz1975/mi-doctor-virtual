@@ -1,0 +1,31 @@
+{% extends 'care/base.html' %}
+{% block title %}Derivaciones{% endblock %}
+{% block page_title %}Derivaciones{% endblock %}
+{% block content %}
+<section class="module-header">
+  <div>
+    <p class="eyebrow">Citas por especialidad</p>
+    <h2>Derivaciones y juntas medicas</h2>
+    <span>El medico general puede derivar; el especialista atiende y decide control, alta o retorno a medicina general.</span>
+  </div>
+  <a class="primary" href="{% url 'referral_create' %}">Nueva derivacion</a>
+</section>
+<section class="app-panel">
+  <table class="app-table">
+    <thead><tr><th>Paciente</th><th>Especialidad</th><th>Prioridad</th><th>Estado</th><th>Notas</th></tr></thead>
+    <tbody>
+      {% for item in referrals %}
+        <tr>
+          <td><strong>{{ item.patient.full_name }}</strong><small>{{ item.created_at|date:"d/m/Y" }}</small></td>
+          <td>{{ item.to_specialty.name }}</td>
+          <td>{{ item.get_priority_display }}</td>
+          <td><span class="status-pill">{{ item.get_status_display }}</span></td>
+          <td>{{ item.notes|default:"-" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">No hay derivaciones registradas.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

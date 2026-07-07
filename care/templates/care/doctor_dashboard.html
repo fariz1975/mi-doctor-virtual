@@ -1,0 +1,36 @@
+{% extends 'care/base.html' %}
+{% block title %}Panel medico{% endblock %}
+{% block page_title %}Panel medico{% endblock %}
+{% block content %}
+<section class="role-hero doctor-hero">
+  <div>
+    <p>ENTORNO MEDICO</p>
+    <h2>Agenda clinica y casos pendientes</h2>
+    <span>Revise citas no listas, resultados, derivaciones y archivos antes de que el paciente viaje o se conecte.</span>
+  </div>
+</section>
+
+<section class="stat-grid compact">
+  <article><small>Pendientes de revision</small><strong>{{ pending_review }}</strong><span>Citas no listas</span></article>
+  <article><small>Urgencias derivadas</small><strong>{{ urgent_referrals }}</strong><span>Prioridad alta</span></article>
+  <article><small>Fotos/archivos</small><strong>{{ attachments_pending }}</strong><span>Por revisar</span></article>
+  <article><small>Resultados</small><strong>{{ orders_pending }}</strong><span>Ordenes recibidas</span></article>
+</section>
+
+<section class="app-panel">
+  <div class="panel-head">
+    <h2>Mis proximas citas</h2>
+    <a href="{% url 'appointment_list' %}">Ver todas</a>
+  </div>
+  <div class="compact-list">
+    {% for appointment in appointments %}
+      <a class="work-row" href="{% url 'appointment_update' appointment.pk %}">
+        <span><strong>{{ appointment.patient.full_name }}</strong><small>{{ appointment.scheduled_for|date:"d/m/Y H:i" }} - {{ appointment.reason }} - {{ appointment.get_readiness_status_display }}</small></span>
+        <em>{{ appointment.get_status_display }}</em>
+      </a>
+    {% empty %}
+      <p class="empty">No tiene citas proximas.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

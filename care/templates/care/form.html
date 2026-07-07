@@ -1,0 +1,25 @@
+{% extends 'care/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="section-head page-head">
+  <div>
+    <p class="eyebrow">Registro seguro</p>
+    <h1>{{ title }}</h1>
+  </div>
+</section>
+<form class="panel form-grid" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% for field in form %}
+    <label class="{% if field.field.widget.input_type == 'checkbox' %}check-field{% endif %}">
+      <span>{{ field.label }}</span>
+      {{ field }}
+      {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+      {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
+    </label>
+  {% endfor %}
+  <div class="form-actions">
+    <button class="primary" type="submit">Guardar</button>
+    <a class="secondary" href="{% url 'dashboard' %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

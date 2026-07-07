@@ -1,0 +1,42 @@
+{% extends 'care/base.html' %}
+{% block title %}Dispositivos IoT{% endblock %}
+{% block page_title %}IoT clinico{% endblock %}
+{% block content %}
+<section class="module-header">
+  <div>
+    <p class="eyebrow">Signos vitales conectados</p>
+    <h2>Dispositivos medicos IoT</h2>
+    <span>Tensiometros, termometros, oximetros, glucometros y otros equipos para monitoreo rural.</span>
+  </div>
+  <a class="primary" href="{% url 'device_create' %}">Registrar dispositivo</a>
+</section>
+
+<section class="app-panel">
+  <table class="app-table">
+    <thead>
+      <tr>
+        <th>Dispositivo</th>
+        <th>Tipo</th>
+        <th>Paciente</th>
+        <th>Parroquia</th>
+        <th>Conexion</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for device in devices %}
+        <tr>
+          <td><strong>{{ device.name }}</strong><small>{{ device.external_id }}</small></td>
+          <td>{{ device.get_device_type_display }}</td>
+          <td>{% if device.patient %}{{ device.patient.full_name }}{% else %}Compartido/comunitario{% endif %}</td>
+          <td>{{ device.parish.name }}</td>
+          <td>{{ device.connection_method }}</td>
+          <td><span class="status-pill {% if device.status == 'activo' %}ok{% else %}off{% endif %}">{{ device.get_status_display }}</span></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6">No hay dispositivos registrados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

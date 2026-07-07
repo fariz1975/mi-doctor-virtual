@@ -1,0 +1,117 @@
+{% extends 'care/base.html' %}
+{% load static %}
+{% block title %}Panel principal{% endblock %}
+{% block page_title %}Panel principal{% endblock %}
+{% block content %}
+<section class="app-hero">
+  <div>
+    <p>OPERACION RURAL - CHONE</p>
+    <h2>Mi Doctor Virtual</h2>
+    <span>Agenda medica, signos vitales, pacientes rurales y preconsulta con Dr. Mivo bajo supervision profesional.</span>
+  </div>
+  <div class="hero-bot">
+    <img src="{% static 'care/img/dr-mivo-icon.png' %}" width="86" height="86" alt="Dr. Mivo">
+    <a href="{% url 'virtual_doctor' %}">Abrir Dr. Mivo</a>
+  </div>
+</section>
+
+<section class="stat-grid">
+  <article><small>Pacientes</small><strong>{{ patients_count }}</strong><span>Activos en el piloto</span></article>
+  <article><small>Doctores</small><strong>{{ doctors_count }}</strong><span>Equipo disponible</span></article>
+  <article><small>Especialidades</small><strong>{{ specialties_count }}</strong><span>Oferta clinica</span></article>
+  <article><small>Dr. Mivo</small><strong>{{ virtual_pending }}</strong><span>Casos por revisar</span></article>
+  <article><small>Turnos hoy</small><strong>{{ appointments_today }}</strong><span>Agenda del dia</span></article>
+  <article><small>Citas no listas</small><strong>{{ pending_appointments }}</strong><span>Revisar antes de viajar</span></article>
+  <article><small>Ordenes</small><strong>{{ orders_pending }}</strong><span>Examenes/resultados</span></article>
+  <article><small>Derivaciones</small><strong>{{ referrals_pending }}</strong><span>Especialidades</span></article>
+  <article><small>Recordatorios</small><strong>{{ reminders_pending }}</strong><span>WhatsApp/plataforma</span></article>
+  <article><small>IoT</small><strong>{{ devices_count }}</strong><span>Dispositivos registrados</span></article>
+  <article><small>Alertas</small><strong>{{ alerts|length }}</strong><span>Signos vitales</span></article>
+</section>
+
+<section class="ops-grid">
+  <article class="app-panel">
+    <div class="panel-head">
+      <h2>Proximos turnos</h2>
+      <a href="{% url 'appointment_create' %}">Nuevo</a>
+    </div>
+    <div class="compact-list">
+      {% for appointment in upcoming %}
+        <a class="work-row" href="{{ appointment.patient.get_absolute_url }}">
+          <span>
+            <strong>{{ appointment.patient.full_name }}</strong>
+            <small>{{ appointment.scheduled_for|date:"d/m/Y H:i" }} - {{ appointment.reason }}</small>
+          </span>
+          <em>{{ appointment.get_priority_display }}</em>
+        </a>
+      {% empty %}
+        <p class="empty">No hay turnos programados.</p>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="app-panel">
+    <div class="panel-head">
+      <h2>Alertas clinicas</h2>
+      <a href="{% url 'vital_create' %}">Registrar</a>
+    </div>
+    <div class="compact-list">
+      {% for vital in alerts %}
+        <a class="work-row danger" href="{{ vital.patient.get_absolute_url }}">
+          <span>
+            <strong>{{ vital.patient.full_name }}</strong>
+            <small>PA {{ vital.systolic|default:"-" }}/{{ vital.diastolic|default:"-" }} - SpO2 {{ vital.oxygen_saturation|default:"-" }}</small>
+          </span>
+          <em>Revisar</em>
+        </a>
+      {% empty %}
+        <p class="empty">Sin alertas recientes.</p>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="app-panel">
+    <div class="panel-head">
+      <h2>Plataforma fuerte</h2>
+      <a href="{% url 'device_list' %}">IoT</a>
+    </div>
+    <div class="specialty-chips">
+      <span>Historia clinica interna</span>
+      <span>Acceso paciente</span>
+      <span>Consentimiento</span>
+      <span>Datos anonimizados</span>
+      <span>IoT y signos vitales</span>
+      <span>WhatsApp rural</span>
+    </div>
+  </article>
+</section>
+
+<section class="ops-grid">
+  <article class="app-panel">
+    <div class="panel-head">
+      <h2>Especialidades</h2>
+      <a href="{% url 'specialty_create' %}">Nueva</a>
+    </div>
+    <div class="specialty-chips">
+      {% for specialty in specialties %}
+        <span>{{ specialty.name }} <strong>{{ specialty.total }}</strong></span>
+      {% empty %}
+        <p class="empty">Registre especialidades para organizar los doctores.</p>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="app-panel">
+    <div class="panel-head">
+      <h2>Cobertura por parroquia</h2>
+    </div>
+    <div class="coverage-list">
+      {% for parish in by_parish %}
+        <div><span>{{ parish.name }}</span><strong>{{ parish.total }}</strong></div>
+      {% empty %}
+        <p class="empty">Registre parroquias y pacientes para ver cobertura.</p>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+{% endblock %}

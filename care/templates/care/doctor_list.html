@@ -1,0 +1,42 @@
+{% extends 'care/base.html' %}
+{% block title %}Doctores{% endblock %}
+{% block page_title %}Doctores{% endblock %}
+{% block content %}
+<section class="module-header">
+  <div>
+    <p class="eyebrow">Gestion clinica</p>
+    <h2>Doctores registrados</h2>
+    <span>Administra los profesionales que atienden turnos, teleconsultas y casos escalados por Dr Virtual.</span>
+  </div>
+  <a class="primary" href="{% url 'doctor_create' %}">Crear doctor</a>
+</section>
+
+<section class="app-panel">
+  <table class="app-table">
+    <thead>
+      <tr>
+        <th>Doctor</th>
+        <th>Especialidad</th>
+        <th>Registro</th>
+        <th>Telefono</th>
+        <th>Modalidad</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for doctor in doctors %}
+        <tr>
+          <td><strong>{{ doctor.user.get_full_name|default:doctor.user.username }}</strong><small>{{ doctor.user.username }}</small></td>
+          <td>{{ doctor.specialty.name }}</td>
+          <td>{{ doctor.license_number|default:"-" }}</td>
+          <td>{{ doctor.phone|default:"-" }}</td>
+          <td>{{ doctor.consultation_mode }}</td>
+          <td><span class="status-pill {% if doctor.active %}ok{% else %}off{% endif %}">{{ doctor.active|yesno:"Activo,Inactivo" }}</span></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6">No hay doctores registrados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

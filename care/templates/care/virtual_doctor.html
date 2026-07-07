@@ -1,0 +1,65 @@
+{% extends 'care/base.html' %}
+{% load static %}
+{% block title %}Dr. Mivo{% endblock %}
+{% block page_title %}Dr. Mivo{% endblock %}
+{% block content %}
+<section class="mivo-header">
+  <img src="{% static 'care/img/dr-mivo-icon.png' %}" width="92" height="92" alt="Dr. Mivo">
+  <div>
+    <p class="eyebrow">Preconsulta asistida</p>
+    <h1>Dr. Mivo</h1>
+    <p class="lead">Robot medico virtual de Mi Doctor Virtual. Primero actua como enfermero para recoger datos basicos; luego orienta y escala al medico real cuando hay riesgo.</p>
+  </div>
+  <a class="secondary" href="{% url 'virtual_doctor' %}?nuevo=1">Nueva conversacion</a>
+</section>
+
+<section class="doctor-workspace">
+  <article class="panel chat-panel">
+    <div class="chat-status">
+      <span>Etapa: <strong>{{ session.get_stage_display }}</strong></span>
+      <span class="tag {{ session.risk }}">Riesgo {{ session.get_risk_display }}</span>
+      {% if session.escalated %}
+        <span class="tag urgente">Requiere revision medica</span>
+      {% endif %}
+    </div>
+
+    <div class="virtual-chat">
+      {% for message in messages_chat %}
+        <div class="virtual-message {{ message.sender }}">
+          <strong>{{ message.get_sender_display }}</strong>
+          <p>{{ message.text|safe }}</p>
+        </div>
+      {% endfor %}
+    </div>
+
+    <form class="chat-compose" method="post">
+      {% csrf_token %}
+      {% if not session.patient_id %}
+        <select name="patient">
+          <option value="">Paciente no identificado o consulta inicial</option>
+          {% for patient in patients %}
+            <option value="{{ patient.pk }}">{{ patient.full_name }} - {{ patient.parish.name }}</option>
+          {% endfor %}
+        </select>
+      {% endif %}
+      <textarea name="message" rows="4" placeholder="Escriba la respuesta del paciente, sintomas, presion arterial o dudas."></textarea>
+      <button class="primary" type="submit">Enviar a Dr. Mivo</button>
+    </form>
+  </article>
+
+  <aside class="panel safety-panel">
+    <h2>Reglas de seguridad</h2>
+    <ul class="plain-list">
+      <li>No emite diagnostico definitivo.</li>
+      <li>No receta medicamentos.</li>
+      <li>Detecta signos de alarma y prioriza atencion.</li>
+      <li>El diagnostico y tratamiento los confirma el medico real.</li>
+      <li>El mismo flujo puede conectarse a WhatsApp Business.</li>
+    </ul>
+    <div class="clinical-note">
+      <strong>Mensaje para pacientes</strong>
+      <p>Dr. Mivo orienta y prepara su consulta. Si tiene dolor de pecho, falta de aire, desmayo, sangrado o empeora, acuda al centro de salud mas cercano.</p>
+    </div>
+  </aside>
+</section>
+{% endblock %}

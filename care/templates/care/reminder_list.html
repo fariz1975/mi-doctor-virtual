@@ -1,0 +1,32 @@
+{% extends 'care/base.html' %}
+{% block title %}Recordatorios{% endblock %}
+{% block page_title %}Recordatorios{% endblock %}
+{% block content %}
+<section class="module-header">
+  <div>
+    <p class="eyebrow">Continuidad de atencion</p>
+    <h2>Recordatorios y avisos</h2>
+    <span>Mensajes para paciente, medico, enfermeria o cuidador antes de viajar o conectarse.</span>
+  </div>
+  <a class="primary" href="{% url 'reminder_create' %}">Nuevo recordatorio</a>
+</section>
+<section class="app-panel">
+  <table class="app-table">
+    <thead><tr><th>Fecha</th><th>Paciente</th><th>Destinatario</th><th>Canal</th><th>Estado</th><th>Mensaje</th></tr></thead>
+    <tbody>
+      {% for item in reminders %}
+        <tr>
+          <td>{{ item.remind_at|date:"d/m/Y H:i" }}</td>
+          <td>{{ item.patient.full_name }}</td>
+          <td>{{ item.get_recipient_display }}</td>
+          <td>{{ item.channel }}</td>
+          <td><span class="status-pill">{{ item.get_status_display }}</span></td>
+          <td>{{ item.message|truncatechars:90 }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6">No hay recordatorios registrados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

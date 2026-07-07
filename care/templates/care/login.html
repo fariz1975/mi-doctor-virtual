@@ -1,0 +1,65 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ingreso seguro | Mi Doctor Virtual</title>
+  <link rel="stylesheet" href="{% static 'care/styles.css' %}?v=20260707-app">
+  <script defer src="{% static 'care/mivo-widget.js' %}?v=20260707-app"></script>
+</head>
+<body class="login-page">
+  <main class="auth-layout research-auth">
+    <section class="login-visual" aria-label="Telemedicina rural en Chone">
+      <div class="login-copy">
+        <p class="eyebrow">Proyecto de investigacion ULEAM - RECITEIS</p>
+        <p class="research-caption">Influencia de los factores tecnologicos y sociales en la adopcion de soluciones de telemedicina en comunidades rurales.</p>
+      </div>
+    </section>
+
+    <form class="panel form-panel login-panel" method="post">
+      {% csrf_token %}
+      <div class="institution-lockup login-logos">
+        <img class="uleam-logo" src="{% static 'care/img/uleam-logo-cropped.png' %}" width="246" height="66" alt="ULEAM Universidad Laica Eloy Alfaro de Manabi">
+        <img class="reciteis-logo" src="{% static 'care/img/reciteis-logo-real.png' %}" width="92" height="66" alt="RECITEIS">
+      </div>
+
+      <div class="app-title">
+        <h1>Mi Doctor Virtual</h1>
+        <p>Telemedicina al servicio de nuestras comunidades rurales.</p>
+      </div>
+
+      <h2>Acceso seguro</h2>
+      {% if form.errors %}
+        <div class="message error">Usuario o contrasena incorrectos. Revise los datos e intente nuevamente.</div>
+      {% endif %}
+      {{ form.as_p }}
+      <button class="primary" type="submit">Ingresar</button>
+      <a class="secondary block" href="{% url 'public_appointment_request' %}">Solicitar cita sin estar registrado</a>
+    </form>
+  </main>
+  <section class="mivo-widget login-floating-bot" data-draggable-bot data-bot-key="login-mivo">
+    <button class="mivo-widget-toggle" type="button" aria-label="Abrir Dr. Mivo">
+      <img src="{% static 'care/img/dr-mivo-icon.png' %}" width="52" height="52" alt="">
+      <span><strong>Dr. Mivo</strong><small>Chatbot de preconsulta</small></span>
+    </button>
+    <div class="mivo-widget-panel" hidden data-endpoint="{% url 'mivo_widget_message' %}" data-csrf="{{ csrf_token }}">
+      <header>
+        <strong>Dr. Mivo</strong>
+        <button type="button" data-mivo-close>Cerrar</button>
+      </header>
+      <div class="mivo-widget-messages" aria-live="polite">
+        <p class="bot">Hola. Puedo ayudarle a solicitar cita o revisar sintomas iniciales. Si hay dolor de pecho, falta de aire o desmayo, acuda al centro de salud.</p>
+      </div>
+      <div class="mivo-quick-actions">
+        <button type="button" data-mivo-intent="cita">Solicitar cita</button>
+        <button type="button" data-mivo-text="Tengo una urgencia o signos de alarma">Urgencia</button>
+      </div>
+      <form data-mivo-form>
+        <input name="message" placeholder="Escriba su consulta..." autocomplete="off">
+        <button type="submit">Enviar</button>
+      </form>
+    </div>
+  </section>
+</body>
+</html>

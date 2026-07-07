@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100">
+  <defs>
+    <style>
+      .bg{fill:#f5f7fb}
+      .title{font:700 34px Arial,Helvetica,sans-serif;fill:#111827}
+      .subtitle{font:400 18px Arial,Helvetica,sans-serif;fill:#4b5563}
+      .table{fill:#fff;stroke:#cfd8e3;stroke-width:2;rx:12}
+      .head{fill:#b7192b}
+      .head2{fill:#142b55}
+      .head3{fill:#176d8f}
+      .head4{fill:#0d6b57}
+      .htext{font:700 18px Arial,Helvetica,sans-serif;fill:#fff}
+      .field{font:400 14px Arial,Helvetica,sans-serif;fill:#1f2937}
+      .pk{font:700 14px Arial,Helvetica,sans-serif;fill:#b7192b}
+      .fk{font:700 14px Arial,Helvetica,sans-serif;fill:#176d8f}
+      .note{font:400 13px Arial,Helvetica,sans-serif;fill:#6b7280}
+      .rel{stroke:#68758a;stroke-width:2.4;fill:none}
+      .relText{font:700 13px Arial,Helvetica,sans-serif;fill:#374151}
+      .badge{fill:#eef2f7;stroke:#d5dee9;stroke-width:1}
+    </style>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M2,2 L10,6 L2,10 Z" fill="#68758a"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1600" height="1100"/>
+  <text x="70" y="58" class="title">Diseno de Base de Datos - Mi Doctor Virtual</text>
+  <text x="70" y="88" class="subtitle">Plataforma de telemedicina rural con turnos, signos vitales, teleconsulta, WhatsApp y Dr Virtual supervisado por personal de salud.</text>
+
+  <!-- Auth User -->
+  <g transform="translate(70,135)">
+    <rect class="table" width="285" height="190"/>
+    <rect class="head2" width="285" height="44" rx="12"/>
+    <text x="18" y="28" class="htext">auth_user</text>
+    <text x="18" y="70" class="pk">PK id</text>
+    <text x="18" y="96" class="field">username</text>
+    <text x="18" y="122" class="field">first_name, last_name</text>
+    <text x="18" y="148" class="field">email</text>
+    <text x="18" y="174" class="field">is_staff, is_active</text>
+  </g>
+
+  <!-- Parish -->
+  <g transform="translate(430,135)">
+    <rect class="table" width="285" height="190"/>
+    <rect class="head3" width="285" height="44" rx="12"/>
+    <text x="18" y="28" class="htext">Parish</text>
+    <text x="18" y="70" class="pk">PK id</text>
+    <text x="18" y="96" class="field">name</text>
+    <text x="18" y="122" class="field">canton</text>
+    <text x="18" y="148" class="field">province</text>
+    <text x="18" y="174" class="field">rural_zone</text>
+  </g>
+
+  <!-- Patient -->
+  <g transform="translate(790,115)">
+    <rect class="table" width="340" height="250"/>
+    <rect class="head" width="340" height="44" rx="12"/>
+    <text x="18" y="28" class="htext">Patient</text>
+    <text x="18" y="70" class="pk">PK id</text>
+    <text x="18" y="96" class="fk">FK parish_id</text>
+    <text x="18" y="122" class="field">first_name, last_name</text>
+    <text x="18" y="148" class="field">national_id, birth_date</text>
+    <text x="18" y="174" class="field">phone, whatsapp_enabled</text>
+    <text x="18" y="200" class="field">community, address_reference</text>
+    <text x="18" y="226" class="field">chronic_conditions, allergies</text>
+  </g>
+
+  <!-- Consent -->
+  <g transform="translate(1245,100)">
+    <rect class="table" width="285" height="215"/>
+    <rect class="head4" width="285" height="44" rx="12"/>
+    <text x="18" y="28" class="htext">Consent</text>
+    <text x="18" y="70" class="pk">PK id</text>
+    <text x="18" y="96" class="fk">FK patient_id</text>
+    <text x="18" y="122" class="fk">FK recorded_by_id</text>
+    <text x="18" y="148" class="field">accepted</text>
+    <text x="18" y="174" class="field">channel, consent_text</text>
+    <text x="18" y="200" class="field">accepted_at</text>
+  </g>
+
+  <!-- Appointment -->
+  <g transform="translate(75,435)">
+    <rect class="table" width="340" height="250"/>
+    <rect class="head" width="340" height="44" rx="12"/>
+    <text x="18" y="28" class="htext">Appointment</text>
+    <text x="18" y="70" class="pk">PK id</text>
+    <text x="18" y="96" class="fk">FK patient_id</text>
+    <text x="18" y="122" class="fk">FK doctor_id auth_user</text>
+    <text x="18" y="148" class="field">scheduled_for</text>
+    <text x="18" y="174" class="field">reason, symptoms</text>
+    <text x="18" y="200" class="field">status, priority, channel</text>
+    <text x="18" y="226" class="field">video_url, connectivity_notes</text>
+  </g>
+
+  <!-- VitalSign -->
+  <g transform="translate(500,420)">
+    <rect class="table" width="340" height="300"/>
+    <rect class="head3" width="340" height="44" rx="12"/>
+    <text x="18" y="28" class="htext">VitalSign</text>
+    <text x="18" y="70" class="pk">PK id</text>
+    <text x="18" y="96" class="fk">FK patient_id</text>
+    <text x="18" y="122" class="fk">FK appointment_id nullable</text>
+    <text x="18" y="148" class="fk">FK recorded_by_id</text>
+    <text x="18" y="174" class="field">systolic, diastolic</text>
+    <text x="18" y="200" class="field">heart_rate, oxygen_saturation</text>
+    <text x="18" y="226" class="field">temperature, glucose</text>
+    <text x="18" y="252" class="field">weight_kg, source</text>
+    <text x="18" y="278" class="field">device_id, notes</text>
+  </g>
+
+  <!-- Teleconsultation -->
+  <g transform="translate(930,445)">
+    <rect class="table" width="340" height="250"/>
+    <rect class="head4" width="340" height="44" rx="12"/>
+    <text x="18" y="28" class="htext">Teleconsultation</text>
+    <text x="18" y="70" class="pk">PK id</text>
+    <text x="18" y="96" class="fk">FK appointment_id UNIQUE</text>
+    <text x="18" y="122" class="field">clinical_summary</text>
+    <text x="18" y="148" class="field">diagnosis</text>
+    <text x="18" y="174" class="field">treatment_plan</text>
+    <text x="18" y="200" class="field">follow_up_required/date</text>
+    <text x="18" y="226" class="field">referred_to_facility/reason</text>
+  </g>
+
+  <!-- AuditLog -->
+  <g transform="translate(1330,445)">
+    <rect class="table" width="220" height="215"/>
+    <rect class="head2" width="220" height="44" rx="12"/>
+    <text x="18" y="28" class="htext">AuditLog</text>
+    <text x="18" y="70" class="pk">PK id</text>
+    <text x="18" y="96" class="fk">FK user_id</text>
+    <text x="18" y="122" class="fk">FK patient_id</text>
+    <text x="18" y="148" class="field">action</text>
+    <text x="18" y="174" class="field">detail, ip_address</text>
+    <text x="18" y="200" class="field">created_at</text>
+  </g>
+
+  <!-- VirtualDoctorSession -->
+  <g transform="translate(300,805)">
+    <rect class="table" width="370" height="240"/>
+    <rect class="head" width="370" height="44" rx="12"/>
+    <text x="18" y="28" class="htext">VirtualDoctorSession</text>
+    <text x="18" y="70" class="pk">PK id</text>
+    <text x="18" y="96" class="fk">FK patient_id nullable</text>
+    <text x="18" y="122" class="fk">FK reviewed_by_id nullable</text>
+    <text x="18" y="148" class="field">channel web/whatsapp</text>
+    <text x="18" y="174" class="field">stage, risk, escalated</text>
+    <text x="18" y="200" class="field">chief_complaint</text>
+    <text x="18" y="226" class="field">summary</text>
+  </g>
+
+  <!-- VirtualDoctorMessage -->
+  <g transform="translate(800,820)">
+    <rect class="table" width="320" height="190"/>
+    <rect class="head3" width="320" height="44" rx="12"/>
+    <text x="18" y="28" class="htext">VirtualDoctorMessage</text>
+    <text x="18" y="70" class="pk">PK id</text>
+    <text x="18" y="96" class="fk">FK session_id</text>
+    <text x="18" y="122" class="field">sender paciente/bot/personal</text>
+    <text x="18" y="148" class="field">text</text>
+    <text x="18" y="174" class="field">created_at</text>
+  </g>
+
+  <!-- Relationship lines -->
+  <path class="rel" marker-end="url(#arrow)" d="M715,230 C750,230 760,230 790,230"/>
+  <text x="720" y="215" class="relText">1:N</text>
+
+  <path class="rel" marker-end="url(#arrow)" d="M1130,220 C1190,220 1205,210 1245,210"/>
+  <text x="1176" y="198" class="relText">1:N</text>
+
+  <path class="rel" marker-end="url(#arrow)" d="M790,300 C600,360 520,455 415,530"/>
+  <text x="590" y="395" class="relText">Patient 1:N Appointment</text>
+
+  <path class="rel" marker-end="url(#arrow)" d="M790,325 C700,360 670,385 670,420"/>
+  <text x="690" y="392" class="relText">1:N</text>
+
+  <path class="rel" marker-end="url(#arrow)" d="M415,565 C455,565 460,565 500,565"/>
+  <text x="440" y="550" class="relText">1:N</text>
+
+  <path class="rel" marker-end="url(#arrow)" d="M415,620 C640,740 790,610 930,570"/>
+  <text x="630" y="704" class="relText">Appointment 1:1 Teleconsultation</text>
+
+  <path class="rel" marker-end="url(#arrow)" d="M1130,335 C1240,375 1275,465 1330,520"/>
+  <text x="1210" y="404" class="relText">1:N auditoria</text>
+
+  <path class="rel" marker-end="url(#arrow)" d="M790,350 C605,515 485,710 485,805"/>
+  <text x="500" y="760" class="relText">Patient 0:N Dr Virtual</text>
+
+  <path class="rel" marker-end="url(#arrow)" d="M670,925 C720,925 750,925 800,925"/>
+  <text x="712" y="910" class="relText">1:N</text>
+
+  <path class="rel" marker-end="url(#arrow)" d="M355,230 C390,400 225,395 245,435"/>
+  <text x="260" y="370" class="relText">doctor/reviewer</text>
+
+  <path class="rel" marker-end="url(#arrow)" d="M355,260 C700,770 300,760 300,900"/>
+  <text x="135" y="780" class="relText">reviewed_by</text>
+
+  <!-- Legend -->
+  <g transform="translate(70,1010)">
+    <rect class="badge" width="520" height="54" rx="10"/>
+    <text x="18" y="23" class="note">PK = llave primaria. FK = llave foranea. 1:N = un registro se relaciona con muchos registros.</text>
+    <text x="18" y="43" class="note">SQLite para piloto local; PostgreSQL recomendado para produccion con cifrado, copias de seguridad y control de roles.</text>
+  </g>
+</svg>

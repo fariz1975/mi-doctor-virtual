@@ -1,0 +1,17 @@
+{% extends 'care/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}Confirmar{% endblock %}
+{% block content %}
+<section class="app-panel narrow-panel">
+  <h2>{{ title }}</h2>
+  <p>Esta accion no se puede deshacer.</p>
+  <p><strong>{{ object }}</strong></p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-actions">
+      <button class="primary danger-button" type="submit">Eliminar</button>
+      <a class="secondary" href="{% url 'appointment_list' %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

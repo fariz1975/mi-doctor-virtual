@@ -1,0 +1,144 @@
+{% extends 'care/base.html' %}
+{% block title %}{{ patient.full_name }}{% endblock %}
+{% block page_title %}Historia clinica{% endblock %}
+{% block content %}
+<section class="patient-header">
+  <div>
+    <p class="eyebrow">{{ patient.parish.name }} - {{ patient.community_ref.name|default:patient.community|default:"Sin comunidad registrada" }}</p>
+    <h1>{{ patient.full_name }}</h1>
+    <p class="lead">HC {{ patient.clinical_record_number }} - ID {{ patient.masked_id }} - {{ patient.phone }} - Acceso digital {{ patient.get_digital_access_display }}</p>
+  </div>
+  <div class="hero-actions">
+    {% if not patient.user %}
+      <a class="secondary" href="{% url 'patient_access_create' %}">Crear acceso</a>
+    {% endif %}
+    <a class="primary" href="{% url 'appointment_create' %}">Nuevo turno</a>
+    <a class="secondary" href="{% url 'vital_create' %}">Registrar signos</a>
+    <a class="secondary" href="{% url 'attachment_create' %}">Subir foto</a>
+  </div>
+</section>
+
+<section class="grid two">
+  <article class="panel">
+    <h2>Resumen clinico</h2>
+    <dl class="data-list">
+      <dt>Historia clinica</dt><dd>{{ patient.clinical_record_number }}</dd>
+      <dt>Acceso plataforma</dt><dd>{% if patient.user %}Activo: {{ patient.user.username }}{% else %}No creado{% endif %}</dd>
+      <dt>Edad</dt><dd>{{ patient.age|default:"No registrada" }}</dd>
+      <dt>Condiciones cronicas</dt><dd>{{ patient.chronic_conditions|default:"No registradas" }}</dd>
+      <dt>Medicacion</dt><dd>{{ patient.current_medication|default:"No registrada" }}</dd>
+      <dt>Alergias</dt><dd>{{ patient.allergies|default:"No registradas" }}</dd>
+    </dl>
+  </article>
+
+  <article class="panel">
+    <h2>Consentimientos</h2>
+    <div class="list">
+      {% for consent in consents %}
+        <div class="row">
+          <span><strong>{{ consent.channel }}</strong><small>{{ consent.accepted_at|date:"d/m/Y H:i" }}</small></span>
+          <span class="tag {% if consent.accepted %}confirmado{% else %}cancelado{% endif %}">{{ consent.accepted|yesno:"Aceptado,No" }}</span>
+        </div>
+      {% empty %}
+        <p class="empty">Sin consentimiento registrado.</p>
+      {% endfor %}
+    </div>
+    <a class="secondary block" href="{% url 'consent_create' %}">Registrar consentimiento</a>
+  </article>
+</section>
+
+<section class="grid two">
+  <article class="panel">
+    <h2>Signos vitales</h2>
+    <div class="list">
+      {% for vital in vitals %}
+        <div class="row {% if vital.is_alert %}alert{% endif %}">
+          <span>
+            <strong>{{ vital.created_at|date:"d/m/Y H:i" }}</strong>
+            <small>PA {{ vital.systolic|default:"-" }}/{{ vital.diastolic|default:"-" }} - FC {{ vital.heart_rate|default:"-" }} - SpO2 {{ vital.oxygen_saturation|default:"-" }}</small>
+          </span>
+          <span class="tag">{{ vital.get_source_display }}</span>
+        </div>
+      {% empty %}
+        <p class="empty">Sin signos registrados.</p>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="panel">
+    <h2>Turnos y teleconsultas</h2>
+    <div class="list">
+      {% for appointment in appointments %}
+        <div class="row">
+          <span>
+            <strong>{{ appointment.scheduled_for|date:"d/m/Y H:i" }}</strong>
+            <small>{{ appointment.reason }} - {{ appointment.doctor.get_full_name|default:appointment.doctor.username }}</small>
+          </span>
+          <span class="tag {{ appointment.status }}">{{ appointment.get_status_display }}</span>
+        </div>
+      {% empty %}
+        <p class="empty">Sin turnos registrados.</p>
+      {% endfor %}
+    </div>
+    <a class="secondary block" href="{% url 'teleconsultation_create' %}">Registrar teleconsulta</a>
+  </article>
+</section>
+
+<section class="panel">
+  <h2>Dispositivos IoT vinculados</h2>
+  <div class="list">
+    {% for device in patient.devices.all %}
+      <div class="row">
+        <span><strong>{{ device.name }}</strong><small>{{ device.get_device_type_display }} - {{ device.external_id }}</small></span>
+        <span class="tag">{{ device.get_status_display }}</span>
+      </div>
+    {% empty %}
+      <p class="empty">Sin dispositivos vinculados.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="grid two">
+  <article class="panel">
+    <h2>Recetas y ordenes</h2>
+    <div class="list">
+      {% for prescription in prescriptions %}
+        <div class="row">
+          <span><strong>{{ prescription.code }}</strong><small>Receta - {{ prescription.created_at|date:"d/m/Y" }}</small></span>
+          <a href="{% url 'prescription_pdf' prescription.pk %}">PDF</a>
+        </div>
+      {% endfor %}
+      {% for order in exam_orders %}
+        <div class="row">
+          <span><strong>{{ order.code }}</strong><small>Orden - {{ order.get_status_display }}</small></span>
+          <a href="{% url 'exam_order_pdf' order.pk %}">PDF</a>
+        </div>
+      {% endfor %}
+      {% if not prescriptions and not exam_orders %}
+        <p class="empty">Sin recetas ni ordenes registradas.</p>
+      {% endif %}
+    </div>
+  </article>
+
+  <article class="panel">
+    <h2>Derivaciones y archivos</h2>
+    <div class="list">
+      {% for referral in referrals %}
+        <div class="row">
+          <span><strong>{{ referral.to_specialty.name }}</strong><small>{{ referral.get_status_display }}</small></span>
+          <span class="tag">{{ referral.get_priority_display }}</span>
+        </div>
+      {% endfor %}
+      {% for attachment in attachments %}
+        <div class="row">
+          <span><strong>{{ attachment.get_attachment_type_display }}</strong><small>{{ attachment.description|default:attachment.source_channel }}</small></span>
+          <span class="tag">{{ attachment.reviewed|yesno:"Revisado,Pendiente" }}</span>
+        </div>
+      {% endfor %}
+      {% if not referrals and not attachments %}
+        <p class="empty">Sin derivaciones ni archivos clinicos.</p>
+      {% endif %}
+    </div>
+  </article>
+</section>
+{% endblock %}

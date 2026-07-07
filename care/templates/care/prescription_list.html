@@ -1,0 +1,31 @@
+{% extends 'care/base.html' %}
+{% block title %}Recetas{% endblock %}
+{% block page_title %}Recetas{% endblock %}
+{% block content %}
+<section class="module-header">
+  <div>
+    <p class="eyebrow">Tratamiento y seguimiento</p>
+    <h2>Recetas medicas</h2>
+    <span>Genera PDF, version imprimible y texto resumido para WhatsApp.</span>
+  </div>
+  <a class="primary" href="{% url 'prescription_create' %}">Nueva receta</a>
+</section>
+<section class="app-panel">
+  <table class="app-table">
+    <thead><tr><th>Codigo</th><th>Paciente</th><th>Medico</th><th>Diagnostico</th><th>Acciones</th></tr></thead>
+    <tbody>
+      {% for item in prescriptions %}
+        <tr>
+          <td><strong>{{ item.code }}</strong><small>{{ item.created_at|date:"d/m/Y H:i" }}</small></td>
+          <td>{{ item.patient.full_name }}</td>
+          <td>{{ item.doctor.get_full_name|default:item.doctor.username }}</td>
+          <td>{{ item.diagnosis|default:"-" }}</td>
+          <td><a href="{% url 'prescription_pdf' item.pk %}">PDF/Imprimir</a> | <a href="{% url 'prescription_whatsapp' item.pk %}">WhatsApp</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">No hay recetas registradas.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

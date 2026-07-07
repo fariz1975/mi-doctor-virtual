@@ -1,0 +1,35 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+
+# Local database and sensitive runtime files
+db.sqlite3
+*.sqlite3
+.env
+.env.*
+
+# Uploaded clinical files and collected static output
+media/
+staticfiles/
+
+# Logs and local artifacts
+*.log
+*.tmp
+.coverage
+htmlcov/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Codex/local agent metadata
+.agents/
+.codex/

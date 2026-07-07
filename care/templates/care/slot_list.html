@@ -1,0 +1,32 @@
+{% extends 'care/base.html' %}
+{% block title %}Agenda disponible{% endblock %}
+{% block page_title %}Agenda disponible{% endblock %}
+{% block content %}
+<section class="module-header">
+  <div>
+    <p class="eyebrow">Flujo de agenda</p>
+    <h2>Turnos disponibles por especialidad y medico</h2>
+    <span>El paciente puede escoger una cita desde estos cupos disponibles.</span>
+  </div>
+  <a class="primary" href="{% url 'slot_create' %}">Crear cupo</a>
+</section>
+<section class="app-panel">
+  <table class="app-table">
+    <thead><tr><th>Fecha</th><th>Especialidad</th><th>Medico</th><th>Duracion</th><th>Estado</th><th>Notas</th></tr></thead>
+    <tbody>
+      {% for slot in slots %}
+        <tr>
+          <td>{{ slot.starts_at|date:"d/m/Y H:i" }}</td>
+          <td>{{ slot.specialty.name }}</td>
+          <td>{{ slot.doctor.get_full_name|default:slot.doctor.username }}</td>
+          <td>{{ slot.duration_minutes }} min</td>
+          <td><span class="status-pill {% if slot.status == 'disponible' %}ok{% else %}off{% endif %}">{{ slot.get_status_display }}</span></td>
+          <td>{{ slot.notes|default:"-" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6">No hay cupos de agenda registrados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

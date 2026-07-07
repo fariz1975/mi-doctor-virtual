@@ -1,0 +1,124 @@
+{% extends 'care/base.html' %}
+{% block title %}Mi salud{% endblock %}
+{% block page_title %}Mi salud{% endblock %}
+{% block content %}
+<section class="app-hero patient-hero">
+  <div>
+    <p>PORTAL DEL PACIENTE</p>
+    <h2>{{ patient.full_name }}</h2>
+    <span>Historia clinica {{ patient.clinical_record_number }}. Aqui puede revisar sus turnos, signos vitales, consentimientos y abrir Dr. Mivo.</span>
+  </div>
+  <div class="hero-bot">
+    <a href="{% url 'virtual_doctor' %}">Hablar con Dr. Mivo</a>
+  </div>
+</section>
+
+<section class="stat-grid">
+  <article><small>Proximos turnos</small><strong>{{ appointments|length }}</strong><span>Agenda personal</span></article>
+  <article><small>Signos vitales</small><strong>{{ vitals|length }}</strong><span>Ultimos registros</span></article>
+  <article><small>Consentimientos</small><strong>{{ consents|length }}</strong><span>Privacidad y telemedicina</span></article>
+  <article><small>Documentos</small><strong>{{ documents_count }}</strong><span>Recetas y ordenes</span></article>
+</section>
+
+<section class="grid two">
+  <article class="panel">
+    <h2>Mis turnos</h2>
+    <div class="list">
+      {% for appointment in appointments %}
+        <div class="row">
+          <span><strong>{{ appointment.scheduled_for|date:"d/m/Y H:i" }}</strong><small>{{ appointment.reason }} - {{ appointment.get_readiness_status_display }}</small></span>
+          <span class="tag">{{ appointment.get_status_display }}</span>
+        </div>
+      {% empty %}
+        <p class="empty">No tiene turnos registrados.</p>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="panel">
+    <h2>Mis signos vitales</h2>
+    <div class="list">
+      {% for vital in vitals %}
+        <div class="row {% if vital.is_alert %}alert{% endif %}">
+          <span><strong>{{ vital.created_at|date:"d/m/Y H:i" }}</strong><small>PA {{ vital.systolic|default:"-" }}/{{ vital.diastolic|default:"-" }} - SpO2 {{ vital.oxygen_saturation|default:"-" }}</small></span>
+          <span class="tag">{{ vital.get_source_display }}</span>
+        </div>
+      {% empty %}
+        <p class="empty">No tiene signos vitales registrados.</p>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<section class="grid two">
+  <article class="panel">
+    <h2>Privacidad y consentimiento</h2>
+    <p class="lead">Puede revisar si acepto telemedicina, uso de WhatsApp, apoyo con IA y tratamiento de datos personales.</p>
+    <div class="list">
+      {% for consent in consents %}
+        <div class="row">
+          <span><strong>{{ consent.channel }}</strong><small>{{ consent.accepted_at|date:"d/m/Y H:i" }}</small></span>
+          <span class="tag">{{ consent.accepted|yesno:"Aceptado,No aceptado" }}</span>
+        </div>
+      {% empty %}
+        <p class="empty">No hay consentimientos registrados.</p>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="panel">
+    <h2>Canales de atencion</h2>
+    <div class="specialty-chips">
+      <span>WhatsApp</span>
+      <span>Plataforma web</span>
+      <span>Dr. Mivo</span>
+      <span>Teleconsulta</span>
+      <span>IoT</span>
+    </div>
+  </article>
+</section>
+
+<section class="grid two">
+  <article class="panel">
+    <h2>Recetas y ordenes</h2>
+    <div class="list">
+      {% for prescription in prescriptions %}
+        <div class="row">
+          <span><strong>{{ prescription.code }}</strong><small>Receta medica</small></span>
+          <a href="{% url 'prescription_pdf' prescription.pk %}">PDF</a>
+        </div>
+      {% endfor %}
+      {% for order in exam_orders %}
+        <div class="row">
+          <span><strong>{{ order.code }}</strong><small>Orden de examenes - {{ order.get_status_display }}</small></span>
+          <a href="{% url 'exam_order_pdf' order.pk %}">PDF</a>
+        </div>
+      {% endfor %}
+      {% if not prescriptions and not exam_orders %}
+        <p class="empty">No hay documentos clinicos disponibles.</p>
+      {% endif %}
+    </div>
+  </article>
+
+  <article class="panel">
+    <h2>Derivaciones y recordatorios</h2>
+    <div class="list">
+      {% for referral in referrals %}
+        <div class="row">
+          <span><strong>{{ referral.to_specialty.name }}</strong><small>{{ referral.get_status_display }}</small></span>
+          <span class="tag">{{ referral.get_priority_display }}</span>
+        </div>
+      {% endfor %}
+      {% for reminder in reminders %}
+        <div class="row">
+          <span><strong>{{ reminder.remind_at|date:"d/m/Y H:i" }}</strong><small>{{ reminder.message|truncatechars:80 }}</small></span>
+          <span class="tag">{{ reminder.channel }}</span>
+        </div>
+      {% endfor %}
+      {% if not referrals and not reminders %}
+        <p class="empty">No hay derivaciones ni recordatorios.</p>
+      {% endif %}
+    </div>
+  </article>
+</section>
+{% endblock %}
