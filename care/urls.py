@@ -41,6 +41,7 @@ urlpatterns = [
     path('signos/nuevo/', views.vital_create, name='vital_create'),
     path('consentimientos/nuevo/', views.consent_create, name='consent_create'),
     path('teleconsultas/nueva/', views.teleconsultation_create, name='teleconsultation_create'),
+    path('historia/nueva/', views.clinical_entry_create, name='clinical_entry_create'),
     path('whatsapp/', views.whatsapp_flow, name='whatsapp_flow'),
     path('dr-virtual/', views.virtual_doctor, name='virtual_doctor'),
     path('dr-mivo/widget/', views.mivo_widget_message, name='mivo_widget_message'),

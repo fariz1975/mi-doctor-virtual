@@ -529,21 +529,22 @@ def prescription_pdf(request, pk):
     prescription.printed_count += 1
     prescription.save(update_fields=['printed_count', 'updated_at'])
     log_action(request, 'pdf_receta', prescription.patient, prescription.code)
-    lines = [
-        'Mi Doctor Virtual - Receta medica',
-        f'Codigo: {prescription.code}',
-        f'Paciente: {prescription.patient.full_name}',
-        f'Historia clinica: {prescription.patient.clinical_record_number}',
-        f'Medico: {prescription.doctor.get_full_name() or prescription.doctor.username}',
-        f'Diagnostico: {prescription.diagnosis or "No registrado"}',
-        '',
-        'Medicamentos:',
-        prescription.medications,
-        '',
-        'Indicaciones:',
-        prescription.indications or 'Seguir indicaciones del medico.',
+    patient = prescription.patient
+    metadata = [
+        ('Codigo', prescription.code),
+        ('Fecha', timezone.localtime(prescription.created_at).strftime('%d/%m/%Y')),
+        ('Paciente', patient.full_name),
+        ('Historia clinica', patient.clinical_record_number),
+        ('Cedula/ID', patient.masked_id),
+        ('Medico', prescription.doctor.get_full_name() or prescription.doctor.username),
     ]
-    return build_simple_pdf('Receta medica', lines, f'{prescription.code}.pdf')
+    sections = [
+        ('Diagnostico', prescription.diagnosis or 'No registrado'),
+        ('Medicamentos, dosis y frecuencia', prescription.medications),
+        ('Indicaciones para el paciente', prescription.indications or 'Seguir las indicaciones del profesional de salud.'),
+        ('Nota de seguridad', 'Este documento debe ser validado por el medico tratante. No automedicarse ni compartir medicamentos.'),
+    ]
+    return build_clinical_pdf('Receta medica', metadata, sections, f'{prescription.code}.pdf')
 
 
 @login_required
@@ -575,21 +576,22 @@ def exam_order_pdf(request, pk):
     order.printed_count += 1
     order.save(update_fields=['printed_count', 'updated_at'])
     log_action(request, 'pdf_orden_examen', order.patient, order.code)
-    lines = [
-        'Mi Doctor Virtual - Orden de examenes',
-        f'Codigo: {order.code}',
-        f'Paciente: {order.patient.full_name}',
-        f'Historia clinica: {order.patient.clinical_record_number}',
-        f'Medico: {order.doctor.get_full_name() or order.doctor.username}',
-        f'Estado: {order.get_status_display()}',
-        '',
-        'Examenes solicitados:',
-        order.exams,
-        '',
-        'Motivo clinico:',
-        order.clinical_reason or 'No registrado.',
+    patient = order.patient
+    metadata = [
+        ('Codigo', order.code),
+        ('Fecha', timezone.localtime(order.created_at).strftime('%d/%m/%Y')),
+        ('Paciente', patient.full_name),
+        ('Historia clinica', patient.clinical_record_number),
+        ('Cedula/ID', patient.masked_id),
+        ('Medico', order.doctor.get_full_name() or order.doctor.username),
     ]
-    return build_simple_pdf('Orden de examenes', lines, f'{order.code}.pdf')
+    sections = [
+        ('Examenes solicitados', order.exams),
+        ('Motivo clinico', order.clinical_reason or 'No registrado'),
+        ('Estado de la orden', order.get_status_display()),
+        ('Indicacion para laboratorio', 'Presentar este documento y registrar resultados para revision del medico solicitante.'),
+    ]
+    return build_clinical_pdf('Orden de examenes', metadata, sections, f'{order.code}.pdf')
 
 
 @login_required
@@ -706,6 +708,17 @@ def teleconsultation_create(request):
 
 
 @login_required
+def clinical_entry_create(request):
+    form = ClinicalRecordEntryForm(request.POST or None, initial={'provider': request.user})
+    if form.is_valid():
+        entry = form.save()
+        log_action(request, 'registrar_historia_clinica', entry.patient, entry.chief_complaint)
+        messages.success(request, 'Entrada de historia clinica guardada.')
+        return redirect(entry.patient)
+    return render(request, 'care/form.html', {'form': form, 'title': 'Registrar historia clinica'})
+
+
+@login_required
 def whatsapp_flow(request):
     return render(request, 'care/whatsapp_flow.html')
 
@@ -767,12 +780,33 @@ def mivo_widget_message(request):
         return JsonResponse({'reply': welcome_message()})
     text = request.POST.get('message', '').strip()
     intent = request.POST.get('intent', '').strip()
+
+    session_id = request.session.get('mivo_widget_session_id')
+    session = VirtualDoctorSession.objects.filter(pk=session_id).first() if session_id else None
+    if not session:
+        patient = getattr(request.user, 'patient_record', None) if request.user.is_authenticated else None
+        session = VirtualDoctorSession.objects.create(channel=VirtualDoctorSession.Channel.WEB, patient=patient)
+        request.session['mivo_widget_session_id'] = session.pk
+        VirtualDoctorMessage.objects.create(session=session, sender=VirtualDoctorMessage.Sender.BOT, text=welcome_message())
+
     if intent == 'cita':
-        return JsonResponse({
-            'reply': 'Puedo ayudarle a solicitar una cita. Si ya tiene usuario, entre a Mi salud > Solicitar cita. Si no esta registrado, use Solicitar cita medica en la pantalla de acceso.',
-            'action': 'appointment',
-        })
+        reply = 'Para citas: si ya tiene usuario, abra Mi salud y Solicitar cita. Si no esta registrado, use Solicitar cita sin estar registrado; enfermeria lo contactara por WhatsApp.'
+        VirtualDoctorMessage.objects.create(session=session, sender=VirtualDoctorMessage.Sender.BOT, text=reply)
+        return JsonResponse({'reply': reply, 'action': 'appointment'})
+    if intent == 'recordatorios':
+        reply = 'Puedo recordar citas, presion diaria, medicacion y controles. El personal de salud registra el recordatorio y usted lo ve en la app o por WhatsApp.'
+        VirtualDoctorMessage.objects.create(session=session, sender=VirtualDoctorMessage.Sender.BOT, text=reply)
+        return JsonResponse({'reply': reply, 'action': 'reminders'})
     if not text:
         return JsonResponse({'reply': welcome_message()})
+    VirtualDoctorMessage.objects.create(session=session, sender=VirtualDoctorMessage.Sender.PATIENT, text=text)
     result = build_response(text)
+    session.risk = result['risk']
+    session.stage = result['stage']
+    session.escalated = result['escalated']
+    session.summary = text
+    if not session.chief_complaint:
+        session.chief_complaint = text[:220]
+    session.save(update_fields=['risk', 'stage', 'escalated', 'summary', 'chief_complaint', 'updated_at'])
+    VirtualDoctorMessage.objects.create(session=session, sender=VirtualDoctorMessage.Sender.BOT, text=result['reply'])
     return JsonResponse({'reply': result['reply'], 'risk': result['risk'], 'stage': result['stage'], 'escalated': result['escalated']})

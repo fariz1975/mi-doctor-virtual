@@ -2,8 +2,10 @@ from django.contrib import admin
 
 from .models import (
     Appointment,
+    AppointmentSlot,
     AuditLog,
     CareReminder,
+    ClinicalRecordEntry,
     ClinicalAttachment,
     Consent,
     Community,
@@ -13,6 +15,7 @@ from .models import (
     Parish,
     Patient,
     Prescription,
+    PublicAppointmentRequest,
     Referral,
     Specialty,
     Teleconsultation,
@@ -59,16 +62,30 @@ class SpecialtyAdmin(admin.ModelAdmin):
 
 @admin.register(DoctorProfile)
 class DoctorProfileAdmin(admin.ModelAdmin):
-    list_display = ('user', 'specialty', 'license_number', 'phone', 'active')
-    list_filter = ('specialty', 'active')
+    list_display = ('user', 'specialty', 'license_number', 'phone', 'accepts_direct_specialty_booking', 'active')
+    list_filter = ('specialty', 'accepts_direct_specialty_booking', 'active')
     search_fields = ('user__first_name', 'user__last_name', 'user__username', 'license_number')
 
 
 @admin.register(Appointment)
 class AppointmentAdmin(admin.ModelAdmin):
-    list_display = ('patient', 'scheduled_for', 'doctor', 'status', 'priority', 'channel')
-    list_filter = ('status', 'priority', 'channel', 'doctor')
+    list_display = ('patient', 'scheduled_for', 'specialty', 'doctor', 'status', 'priority', 'readiness_status', 'channel')
+    list_filter = ('status', 'priority', 'readiness_status', 'specialty', 'channel', 'doctor')
     search_fields = ('patient__first_name', 'patient__last_name', 'reason', 'symptoms')
+
+
+@admin.register(AppointmentSlot)
+class AppointmentSlotAdmin(admin.ModelAdmin):
+    list_display = ('starts_at', 'specialty', 'doctor', 'duration_minutes', 'status')
+    list_filter = ('status', 'specialty', 'doctor')
+    search_fields = ('doctor__first_name', 'doctor__last_name', 'doctor__username', 'notes')
+
+
+@admin.register(PublicAppointmentRequest)
+class PublicAppointmentRequestAdmin(admin.ModelAdmin):
+    list_display = ('created_at', 'full_name', 'phone', 'parish', 'status')
+    list_filter = ('status', 'parish', 'created_at')
+    search_fields = ('first_name', 'last_name', 'national_id', 'phone', 'reason')
 
 
 @admin.register(VitalSign)
@@ -95,6 +112,13 @@ class ConsentAdmin(admin.ModelAdmin):
 class TeleconsultationAdmin(admin.ModelAdmin):
     list_display = ('appointment', 'diagnosis', 'follow_up_required', 'referred_to_facility')
     search_fields = ('appointment__patient__first_name', 'appointment__patient__last_name', 'diagnosis')
+
+
+@admin.register(ClinicalRecordEntry)
+class ClinicalRecordEntryAdmin(admin.ModelAdmin):
+    list_display = ('created_at', 'patient', 'provider', 'care_type', 'chief_complaint', 'presumptive_diagnosis')
+    list_filter = ('care_type', 'created_at', 'provider')
+    search_fields = ('patient__first_name', 'patient__last_name', 'chief_complaint', 'presumptive_diagnosis', 'cie10_code')
 
 
 @admin.register(Prescription)
@@ -127,8 +151,8 @@ class ClinicalAttachmentAdmin(admin.ModelAdmin):
 
 @admin.register(CareReminder)
 class CareReminderAdmin(admin.ModelAdmin):
-    list_display = ('remind_at', 'patient', 'recipient', 'channel', 'status')
-    list_filter = ('recipient', 'channel', 'status')
+    list_display = ('remind_at', 'patient', 'reminder_type', 'recipient', 'channel', 'status')
+    list_filter = ('reminder_type', 'recipient', 'channel', 'status')
     search_fields = ('patient__first_name', 'patient__last_name', 'message')
 
 

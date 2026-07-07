@@ -9,7 +9,8 @@
     <span>Historia clinica {{ patient.clinical_record_number }}. Aqui puede revisar sus turnos, signos vitales, consentimientos y abrir Dr. Mivo.</span>
   </div>
   <div class="hero-bot">
-    <a href="{% url 'virtual_doctor' %}">Hablar con Dr. Mivo</a>
+    <a href="{% url 'patient_book_appointment' %}">Solicitar cita</a>
+    <button class="secondary" type="button" data-mivo-open>Hablar con Dr. Mivo</button>
   </div>
 </section>
 
@@ -22,7 +23,10 @@
 
 <section class="grid two">
   <article class="panel">
-    <h2>Mis turnos</h2>
+    <div class="panel-head">
+      <h2>Mis turnos pendientes</h2>
+      <a href="{% url 'patient_book_appointment' %}">Ver agenda</a>
+    </div>
     <div class="list">
       {% for appointment in appointments %}
         <div class="row">
@@ -46,6 +50,31 @@
       {% empty %}
         <p class="empty">No tiene signos vitales registrados.</p>
       {% endfor %}
+    </div>
+  </article>
+</section>
+
+<section class="grid two">
+  <article class="panel">
+    <h2>Citas pasadas</h2>
+    <div class="list">
+      {% for appointment in past_appointments %}
+        <div class="row">
+          <span><strong>{{ appointment.scheduled_for|date:"d/m/Y H:i" }}</strong><small>{{ appointment.reason }} - {{ appointment.specialty.name|default:"Medicina general" }}</small></span>
+          <span class="tag">{{ appointment.get_status_display }}</span>
+        </div>
+      {% empty %}
+        <p class="empty">Aun no tiene citas pasadas registradas.</p>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="panel">
+    <h2>Mi cuenta</h2>
+    <p class="lead">Puede actualizar correo, telefono y contrasena para proteger sus datos personales.</p>
+    <div class="form-actions">
+      <a class="secondary" href="{% url 'account_settings' %}">Editar datos</a>
+      <a class="secondary" href="{% url 'account_password_change' %}">Cambiar contrasena</a>
     </div>
   </article>
 </section>

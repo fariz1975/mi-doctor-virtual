@@ -53,6 +53,7 @@
           <a href="{% url 'dashboard' %}"><span>01</span>Panel medico</a>
           <a href="{% url 'appointment_list' %}"><span>02</span>Mis citas</a>
           <a href="{% url 'patient_list' %}"><span>03</span>Pacientes</a>
+          <a href="{% url 'clinical_entry_create' %}"><span>04</span>Historia clinica</a>
           <a href="{% url 'referral_list' %}"><span>04</span>Derivaciones</a>
           <a href="{% url 'prescription_list' %}"><span>05</span>Recetas</a>
           <a href="{% url 'exam_order_list' %}"><span>06</span>Ordenes</a>
@@ -63,6 +64,7 @@
           <a href="{% url 'dashboard' %}"><span>01</span>Panel enfermeria</a>
           <a href="{% url 'patient_list' %}"><span>02</span>Pacientes</a>
           <a href="{% url 'patient_create' %}"><span>03</span>Nuevo paciente</a>
+          <a href="{% url 'clinical_entry_create' %}"><span>04</span>Ficha clinica</a>
           <a href="{% url 'vital_create' %}"><span>04</span>Signos vitales</a>
           <a href="{% url 'reminder_list' %}"><span>05</span>Recordatorios</a>
           <a href="{% url 'appointment_list' %}"><span>06</span>Citas</a>
@@ -79,6 +81,7 @@
           <a href="{% url 'doctor_list' %}"><span>06</span>Doctores</a>
           <a href="{% url 'specialty_list' %}"><span>07</span>Especialidades</a>
           <a href="{% url 'referral_list' %}"><span>08</span>Derivaciones</a>
+          <a href="{% url 'clinical_entry_create' %}"><span>09</span>Historia clinica</a>
           <a href="{% url 'prescription_list' %}"><span>09</span>Recetas</a>
           <a href="{% url 'exam_order_list' %}"><span>10</span>Ordenes</a>
           <a href="{% url 'reminder_list' %}"><span>11</span>Recordatorios</a>
@@ -112,8 +115,8 @@
             <h1>{% block page_title %}Panel principal{% endblock %}</h1>
           </div>
           <div class="top-actions">
-            <span>martes, 7 de julio</span>
-            {% if user.care_profile.role != 'paciente' %}
+            <span>{% now "l, j \\d\\e F" %}</span>
+            {% if user.is_superuser or user.care_profile.role == 'administrador' %}
             <a href="{% url 'doctor_create' %}">Nuevo doctor</a>
             <a href="{% url 'slot_create' %}">Crear agenda</a>
             {% endif %}
@@ -151,7 +154,7 @@
             <div class="mivo-quick-actions">
               <button type="button" data-mivo-intent="cita">Citas</button>
               <button type="button" data-mivo-text="Tengo una urgencia o signos de alarma">Urgencia</button>
-              <button type="button" data-mivo-text="Quiero revisar mis recordatorios">Recordatorios</button>
+              <button type="button" data-mivo-intent="recordatorios">Recordatorios</button>
             </div>
             <form data-mivo-form>
               <input name="message" placeholder="Escriba su consulta..." autocomplete="off">
