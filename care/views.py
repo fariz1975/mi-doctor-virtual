@@ -18,6 +18,7 @@ from .forms import (
     DoctorCreateForm,
     AccountUpdateForm,
     CareReminderForm,
+    ClinicalRecordEntryForm,
     ClinicalAttachmentForm,
     ExamOrderForm,
     MedicalDeviceForm,
@@ -37,6 +38,7 @@ from .models import (
     AuditLog,
     Consent,
     CareReminder,
+    ClinicalRecordEntry,
     ClinicalAttachment,
     DoctorProfile,
     ExamOrder,
@@ -80,33 +82,87 @@ def must_change_password(user):
     return bool(profile and profile.must_change_password)
 
 
-def build_simple_pdf(title, lines, filename):
+def build_clinical_pdf(title, metadata, sections, filename):
     from reportlab.lib.pagesizes import A4
+    from reportlab.lib import colors
     from reportlab.pdfgen import canvas
+    import textwrap
 
     buffer = BytesIO()
     pdf = canvas.Canvas(buffer, pagesize=A4)
     width, height = A4
-    y = height - 64
-    pdf.setFont('Helvetica-Bold', 16)
-    pdf.drawString(48, y, title)
-    y -= 28
-    pdf.setFont('Helvetica', 10)
-    for line in lines:
-        text = str(line)
-        if not text:
-            y -= 10
-            continue
-        while len(text) > 95:
-            pdf.drawString(48, y, text[:95])
-            text = text[95:]
-            y -= 15
-        pdf.drawString(48, y, text)
-        y -= 15
-        if y < 56:
-            pdf.showPage()
-            y = height - 56
-            pdf.setFont('Helvetica', 10)
+
+    def new_page():
+        pdf.showPage()
+        pdf.setFont('Helvetica', 9)
+        pdf.setFillColor(colors.HexColor('#667085'))
+        pdf.drawRightString(width - 42, 28, 'Mi Doctor Virtual - documento clinico protegido')
+
+    def ensure_space(y_pos, needed=70):
+        if y_pos < needed:
+            new_page()
+            return height - 54
+        return y_pos
+
+    def wrapped(text, max_chars=92):
+        lines = []
+        for paragraph in str(text or '').splitlines() or ['']:
+            lines.extend(textwrap.wrap(paragraph, width=max_chars) or [''])
+        return lines
+
+    y = height - 46
+    pdf.setFillColor(colors.HexColor('#123b68'))
+    pdf.rect(0, height - 92, width, 92, fill=True, stroke=False)
+    pdf.setFillColor(colors.white)
+    pdf.setFont('Helvetica-Bold', 18)
+    pdf.drawString(42, y, 'Mi Doctor Virtual')
+    pdf.setFont('Helvetica', 9)
+    pdf.drawString(42, y - 18, 'Telemedicina al servicio de nuestras comunidades rurales')
+    pdf.setFont('Helvetica-Bold', 14)
+    pdf.drawRightString(width - 42, y - 8, title)
+
+    y = height - 122
+    pdf.setFillColor(colors.HexColor('#101828'))
+    pdf.setFont('Helvetica-Bold', 10)
+    pdf.drawString(42, y, 'Datos del documento')
+    y -= 16
+    pdf.setFont('Helvetica', 9)
+    col_width = (width - 84) / 2
+    left_x = 42
+    right_x = 42 + col_width + 18
+    for index, (label, value) in enumerate(metadata):
+        x = left_x if index % 2 == 0 else right_x
+        if index % 2 == 0 and index:
+            y -= 18
+        pdf.setFillColor(colors.HexColor('#667085'))
+        pdf.drawString(x, y, f'{label}:')
+        pdf.setFillColor(colors.HexColor('#101828'))
+        pdf.drawString(x + 88, y, str(value or 'No registrado')[:44])
+    y -= 30
+
+    for heading, body in sections:
+        y = ensure_space(y, 100)
+        pdf.setFillColor(colors.HexColor('#eef6ff'))
+        pdf.roundRect(42, y - 22, width - 84, 24, 6, fill=True, stroke=False)
+        pdf.setFillColor(colors.HexColor('#123b68'))
+        pdf.setFont('Helvetica-Bold', 10)
+        pdf.drawString(54, y - 15, heading)
+        y -= 40
+        pdf.setFillColor(colors.HexColor('#101828'))
+        pdf.setFont('Helvetica', 10)
+        for line in wrapped(body):
+            y = ensure_space(y, 58)
+            pdf.drawString(54, y, line)
+            y -= 14
+        y -= 8
+
+    y = ensure_space(y, 90)
+    pdf.setStrokeColor(colors.HexColor('#cbd5e1'))
+    pdf.line(42, y - 18, 260, y - 18)
+    pdf.setFillColor(colors.HexColor('#667085'))
+    pdf.setFont('Helvetica', 8)
+    pdf.drawString(42, y - 32, 'Firma y sello del profesional de salud')
+    pdf.drawRightString(width - 42, y - 32, timezone.localtime().strftime('%d/%m/%Y %H:%M'))
     pdf.showPage()
     pdf.save()
     response = HttpResponse(buffer.getvalue(), content_type='application/pdf')
@@ -271,6 +327,7 @@ def patient_detail(request, pk):
         'exam_orders': patient.exam_orders.all()[:5],
         'referrals': patient.referrals.all()[:5],
         'attachments': patient.attachments.all()[:5],
+        'clinical_entries': patient.clinical_entries.select_related('provider')[:6],
     })
 
 
@@ -319,7 +376,7 @@ def doctor_create(request):
             fail_silently=True,
         )
         log_action(request, 'crear_doctor', detail=str(doctor))
-        messages.success(request, f'Doctor creado. Usuario: {doctor.user.username}. Contrasena temporal enviada al correo.')
+        messages.success(request, f'Doctor creado. Usuario: {doctor.user.username}. Contrasena temporal: {form.temp_password}. En produccion se enviaria solo al correo.')
         return redirect('doctor_list')
     return render(request, 'care/form.html', {'form': form, 'title': 'Crear doctor'})
 

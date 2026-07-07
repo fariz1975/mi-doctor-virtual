@@ -8,6 +8,7 @@ from .models import (
     Appointment,
     AppointmentSlot,
     CareReminder,
+    ClinicalRecordEntry,
     ClinicalAttachment,
     Consent,
     DoctorProfile,
@@ -306,6 +307,35 @@ class TeleconsultationForm(forms.ModelForm):
             'clinical_summary': forms.Textarea(attrs={'rows': 4}),
             'treatment_plan': forms.Textarea(attrs={'rows': 4}),
             'follow_up_date': forms.DateInput(attrs={'type': 'date'}),
+        }
+
+
+class ClinicalRecordEntryForm(forms.ModelForm):
+    class Meta:
+        model = ClinicalRecordEntry
+        fields = [
+            'patient',
+            'appointment',
+            'provider',
+            'care_type',
+            'chief_complaint',
+            'current_illness',
+            'personal_history',
+            'family_history',
+            'vital_summary',
+            'physical_exam',
+            'presumptive_diagnosis',
+            'cie10_code',
+            'plan',
+            'warning_signs',
+        ]
+        widgets = {
+            'current_illness': forms.Textarea(attrs={'rows': 4}),
+            'personal_history': forms.Textarea(attrs={'rows': 3}),
+            'family_history': forms.Textarea(attrs={'rows': 3}),
+            'physical_exam': forms.Textarea(attrs={'rows': 4}),
+            'plan': forms.Textarea(attrs={'rows': 4}),
+            'warning_signs': forms.Textarea(attrs={'rows': 3}),
         }
 
 

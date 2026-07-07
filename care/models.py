@@ -378,6 +378,38 @@ class Teleconsultation(TimeStampedModel):
         return f'Teleconsulta {self.appointment}'
 
 
+class ClinicalRecordEntry(TimeStampedModel):
+    class CareType(models.TextChoices):
+        FIRST_VISIT = 'primera', 'Primera consulta'
+        FOLLOW_UP = 'control', 'Control'
+        TELECONSULTATION = 'teleconsulta', 'Teleconsulta'
+        NURSING = 'enfermeria', 'Valoracion de enfermeria'
+
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='clinical_entries')
+    appointment = models.ForeignKey(Appointment, on_delete=models.SET_NULL, null=True, blank=True, related_name='clinical_entries')
+    provider = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='clinical_entries')
+    care_type = models.CharField(max_length=20, choices=CareType.choices, default=CareType.TELECONSULTATION)
+    chief_complaint = models.CharField('motivo de consulta', max_length=220)
+    current_illness = models.TextField('enfermedad actual', blank=True)
+    personal_history = models.TextField('antecedentes personales', blank=True)
+    family_history = models.TextField('antecedentes familiares', blank=True)
+    vital_summary = models.CharField('signos vitales relevantes', max_length=180, blank=True)
+    physical_exam = models.TextField('examen fisico', blank=True)
+    presumptive_diagnosis = models.CharField('diagnostico presuntivo', max_length=220, blank=True)
+    cie10_code = models.CharField('CIE-10', max_length=16, blank=True)
+    plan = models.TextField('plan terapeutico y seguimiento', blank=True)
+    warning_signs = models.TextField('signos de alarma explicados', blank=True)
+    privacy_note = models.CharField(max_length=180, default='Registro interno protegido por control de acceso y auditoria.')
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'entrada de historia clinica'
+        verbose_name_plural = 'entradas de historia clinica'
+
+    def __str__(self):
+        return f'{self.patient.full_name} - {self.get_care_type_display()} - {self.created_at:%Y-%m-%d}'
+
+
 class Prescription(TimeStampedModel):
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='prescriptions')
     appointment = models.ForeignKey(Appointment, on_delete=models.SET_NULL, null=True, blank=True, related_name='prescriptions')
