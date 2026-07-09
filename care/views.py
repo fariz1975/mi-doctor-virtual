@@ -53,6 +53,7 @@ from .models import (
     Appointment,
     AppointmentSlot,
     AuditLog,
+    AIKnowledgeBase,
     Consent,
     CareReminder,
     ClinicalRecordEntry,
@@ -75,7 +76,7 @@ from .models import (
     UserProfile,
     WhatsAppMessage,
 )
-from .virtual_doctor import build_response, classify_risk, extract_national_id, suggested_specialty_name, welcome_message
+from .virtual_doctor import build_response, classify_risk, extract_national_id, suggested_specialty_name, triage_payload, welcome_message
 from .whatsapp import download_whatsapp_media, normalize_phone, send_whatsapp_text, whatsapp_web_url
 
 
@@ -735,6 +736,76 @@ def create_appointment_from_slot(request, patient, slot, reason, symptoms='', pr
     return appointment
 
 
+AI_CONSENT_TEXT = (
+    'Acepto usar Dr. Mivo como asistente virtual de orientacion y preconsulta. '
+    'Entiendo que no reemplaza al medico, no diagnostica y no receta medicamentos.'
+)
+
+
+def persist_ai_result(session, result, text='', patient=None, user=None):
+    if patient and not session.patient_id:
+        session.patient = patient
+    session.risk = result.get('risk', session.risk)
+    session.triage_level = result.get('triage_level', session.triage_level)
+    session.stage = result.get('stage', session.stage)
+    session.escalated = bool(result.get('escalated', session.escalated))
+    session.summary = text or session.summary
+    session.preconsultation_summary = result.get('preconsultation_summary', session.preconsultation_summary)
+    session.triage_reason = result.get('triage_reason', session.triage_reason)
+    session.pending_questions = result.get('pending_questions', session.pending_questions)
+    session.vital_alerts = result.get('vital_alerts', session.vital_alerts)
+    session.knowledge_used_id = result.get('knowledge_id') or session.knowledge_used_id
+    session.consent_accepted = True
+    if not session.chief_complaint and text:
+        session.chief_complaint = text[:220]
+    session.save(update_fields=[
+        'patient',
+        'risk',
+        'triage_level',
+        'stage',
+        'escalated',
+        'summary',
+        'preconsultation_summary',
+        'triage_reason',
+        'pending_questions',
+        'vital_alerts',
+        'knowledge_used',
+        'consent_accepted',
+        'chief_complaint',
+        'updated_at',
+    ])
+    if patient:
+        Consent.objects.update_or_create(
+            patient=patient,
+            channel='Dr. Mivo IA',
+            consent_text=AI_CONSENT_TEXT,
+            defaults={
+                'accepted': True,
+                'recorded_by': user if user and user.is_authenticated else None,
+            },
+        )
+
+
+def serialize_ai_session(session):
+    patient = session.patient
+    return {
+        'id': session.pk,
+        'patient': patient.full_name if patient else 'Paciente no identificado',
+        'channel': session.get_channel_display(),
+        'stage': session.get_stage_display(),
+        'risk': session.risk,
+        'triage_level': session.triage_level,
+        'status': session.get_status_display(),
+        'chief_complaint': session.chief_complaint,
+        'summary': session.preconsultation_summary,
+        'triage_reason': session.triage_reason,
+        'pending_questions': session.pending_questions,
+        'vital_alerts': session.vital_alerts,
+        'created_at': timezone.localtime(session.created_at).isoformat(),
+        'updated_at': timezone.localtime(session.updated_at).isoformat(),
+    }
+
+
 def build_calendar_days(slots, appointments, start_day, days=7, include_patient=False):
     calendar = []
     end_day = start_day + timedelta(days=days - 1)
@@ -885,7 +956,7 @@ def dashboard(request):
         'parishes_count': Parish.objects.count(),
         'doctors_count': DoctorProfile.objects.filter(active=True).count(),
         'specialties_count': Specialty.objects.filter(active=True).count(),
-        'virtual_pending': VirtualDoctorSession.objects.filter(escalated=True, stage=VirtualDoctorSession.Stage.ESCALATED).count(),
+        'virtual_pending': VirtualDoctorSession.objects.filter(status=VirtualDoctorSession.Status.PENDING).exclude(chief_complaint='').count(),
         'devices_count': MedicalDevice.objects.count(),
         'devices_alert': MedicalDevice.objects.filter(status__in=[MedicalDevice.Status.ERROR, MedicalDevice.Status.MAINTENANCE]).count(),
         'orders_pending': ExamOrder.objects.filter(status__in=[ExamOrder.Status.PENDING, ExamOrder.Status.RESULT_RECEIVED]).count(),
@@ -924,6 +995,7 @@ def doctor_dashboard(request):
             ClinicalAttachment.Status.PRIORITY,
         ]).count(),
         'orders_pending': ExamOrder.objects.filter(doctor=request.user, status=ExamOrder.Status.RESULT_RECEIVED).count(),
+        'virtual_pending': VirtualDoctorSession.objects.filter(status=VirtualDoctorSession.Status.PENDING).exclude(chief_complaint='').count(),
     }
     return render(request, 'care/doctor_dashboard.html', context)
 
@@ -956,6 +1028,7 @@ def nurse_dashboard(request):
         'appointments_today': Appointment.objects.filter(scheduled_for__date=today)[:8],
         'alerts': [v for v in VitalSign.objects.select_related('patient').all()[:40] if v.is_alert][:8],
         'reminders': CareReminder.objects.filter(status=CareReminder.Status.PENDING)[:8],
+        'virtual_pending': VirtualDoctorSession.objects.filter(status=VirtualDoctorSession.Status.PENDING).exclude(chief_complaint='').count(),
     }
     return render(request, 'care/nurse_dashboard.html', context)
 
@@ -2264,19 +2337,14 @@ def virtual_doctor(request):
         if patient_id and not session.patient_id:
             session.patient = Patient.objects.filter(pk=patient_id).first()
         if text:
+            patient = session.patient
             VirtualDoctorMessage.objects.create(
                 session=session,
                 sender=VirtualDoctorMessage.Sender.PATIENT,
                 text=text,
             )
-            result = build_response(text)
-            session.risk = result['risk']
-            session.stage = result['stage']
-            session.escalated = result['escalated']
-            session.summary = text
-            if not session.chief_complaint:
-                session.chief_complaint = text[:220]
-            session.save()
+            result = build_response(text, patient=patient)
+            persist_ai_result(session, result, text=text, patient=patient, user=request.user)
             VirtualDoctorMessage.objects.create(
                 session=session,
                 sender=VirtualDoctorMessage.Sender.BOT,
@@ -2402,11 +2470,8 @@ def mivo_widget_message(request):
                     priority=Appointment.Priority.URGENT,
                     channel='Dr. Mivo web',
                 )
-            session.risk = VirtualDoctorSession.Risk.URGENT
-            session.stage = VirtualDoctorSession.Stage.ESCALATED
-            session.escalated = True
-            session.summary = symptoms
-            session.save(update_fields=['risk', 'stage', 'escalated', 'summary', 'updated_at'])
+            result = build_response(symptoms, patient=patient)
+            persist_ai_result(session, result, text=symptoms, patient=patient, user=request.user)
             save_flow({})
             return bot_reply(
                 f'Ya alerte al medico y solicite cita prioritaria para el {appointment.scheduled_for:%d/%m/%Y %H:%M} '
@@ -2457,14 +2522,8 @@ def mivo_widget_message(request):
                 priority=priority,
                 channel='Dr. Mivo web',
             )
-        result = build_response(text)
-        session.risk = result['risk']
-        session.stage = VirtualDoctorSession.Stage.ESCALATED if priority in [Appointment.Priority.URGENT, Appointment.Priority.HIGH] else VirtualDoctorSession.Stage.ORIENTATION
-        session.escalated = priority in [Appointment.Priority.URGENT, Appointment.Priority.HIGH]
-        session.summary = text
-        if not session.chief_complaint:
-            session.chief_complaint = text[:220]
-        session.save(update_fields=['risk', 'stage', 'escalated', 'summary', 'chief_complaint', 'updated_at'])
+        result = build_response(text, patient=patient)
+        persist_ai_result(session, result, text=text, patient=patient, user=request.user)
         save_flow({})
         urgency_note = ' Tambien envie alerta al medico asignado.' if priority == Appointment.Priority.URGENT else ''
         return bot_reply(
@@ -2480,6 +2539,7 @@ def mivo_widget_message(request):
             flow = {'stage': 'cedula', 'urgent_symptoms': text}
             save_flow(flow)
             result = build_response(text)
+            persist_ai_result(session, result, text=text, user=request.user)
             return bot_reply(result['reply'] + '<br><br>Para avisar al medico y crear prioridad, escriba su cedula.')
         specialty = find_specialty_for_text(text)
         slot, assignment_reason = select_best_slot(patient=patient, specialty=specialty, preferred_doctor=patient.assigned_specialist)
@@ -2494,25 +2554,192 @@ def mivo_widget_message(request):
                     priority=Appointment.Priority.URGENT,
                     channel='Dr. Mivo web',
                 )
-            session.risk = VirtualDoctorSession.Risk.URGENT
-            session.stage = VirtualDoctorSession.Stage.ESCALATED
-            session.escalated = True
-            session.summary = text
-            if not session.chief_complaint:
-                session.chief_complaint = text[:220]
-            session.save(update_fields=['risk', 'stage', 'escalated', 'summary', 'chief_complaint', 'updated_at'])
+            result = build_response(text, patient=patient)
+            persist_ai_result(session, result, text=text, patient=patient, user=request.user)
             return bot_reply(
                 f'Identifico signos de alarma. Solicite cita urgente para el {appointment.scheduled_for:%d/%m/%Y %H:%M} '
                 f'con {doctor_display(appointment.doctor)} y envie alerta al medico. Si empeora, acuda al centro de salud.',
                 action='urgent_created',
             )
 
-    result = build_response(text)
-    session.risk = result['risk']
-    session.stage = result['stage']
-    session.escalated = result['escalated']
-    session.summary = text
-    if not session.chief_complaint:
-        session.chief_complaint = text[:220]
-    session.save(update_fields=['risk', 'stage', 'escalated', 'summary', 'chief_complaint', 'updated_at'])
-    return bot_reply(result['reply'], risk=result['risk'], stage=result['stage'], escalated=result['escalated'])
+    patient = current_patient()
+    result = build_response(text, patient=patient)
+    persist_ai_result(session, result, text=text, patient=patient, user=request.user)
+    return bot_reply(
+        result['reply'],
+        risk=result['risk'],
+        triage_level=result['triage_level'],
+        stage=result['stage'],
+        escalated=result['escalated'],
+    )
+
+
+def json_or_form_payload(request):
+    if request.content_type and 'application/json' in request.content_type:
+        try:
+            return json.loads(request.body.decode('utf-8') or '{}')
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return {}
+    return request.POST
+
+
+def patient_from_payload_or_user(request, payload):
+    if request.user.is_authenticated:
+        patient = getattr(request.user, 'patient_record', None)
+        if patient:
+            return patient
+    patient_id = payload.get('patient_id') or payload.get('patient')
+    national_id = extract_national_id(payload.get('national_id') or payload.get('cedula') or payload.get('message') or '')
+    if patient_id:
+        return Patient.objects.filter(pk=patient_id, active=True).first()
+    if national_id:
+        return Patient.objects.filter(national_id=national_id, active=True).first()
+    return None
+
+
+def api_ai_chat(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Use POST.'}, status=405)
+    payload = json_or_form_payload(request)
+    text = str(payload.get('message') or payload.get('text') or '').strip()
+    if not text:
+        return JsonResponse({'reply': welcome_message(), 'warning': 'Mensaje vacio.'})
+
+    patient = patient_from_payload_or_user(request, payload)
+    session_id = payload.get('conversation_id') or request.session.get('api_ai_session_id')
+    session = VirtualDoctorSession.objects.filter(pk=session_id).first() if session_id else None
+    if not session:
+        session = VirtualDoctorSession.objects.create(
+            channel=VirtualDoctorSession.Channel.WEB,
+            patient=patient,
+        )
+        request.session['api_ai_session_id'] = session.pk
+    elif patient and not session.patient_id:
+        session.patient = patient
+        session.save(update_fields=['patient', 'updated_at'])
+
+    VirtualDoctorMessage.objects.create(session=session, sender=VirtualDoctorMessage.Sender.PATIENT, text=text)
+    result = build_response(text, patient=patient or session.patient)
+    persist_ai_result(session, result, text=text, patient=patient or session.patient, user=request.user)
+    VirtualDoctorMessage.objects.create(session=session, sender=VirtualDoctorMessage.Sender.BOT, text=result['reply'])
+    AuditLog.objects.create(
+        user=request.user if request.user.is_authenticated else None,
+        action='api_ai_chat',
+        patient=session.patient,
+        detail=f'Triage {result["triage_level"]} - {result["source"]}',
+        ip_address=request.META.get('REMOTE_ADDR'),
+    )
+    return JsonResponse({
+        'conversation_id': session.pk,
+        'reply': result['reply'],
+        'risk': result['risk'],
+        'triage_level': result['triage_level'],
+        'stage': result['stage'],
+        'escalated': result['escalated'],
+        'preconsultation_summary': result['preconsultation_summary'],
+        'safety_notice': result['safety_notice'],
+    })
+
+
+def api_ai_triage(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Use POST.'}, status=405)
+    payload = json_or_form_payload(request)
+    text = str(payload.get('message') or payload.get('text') or '').strip()
+    patient = patient_from_payload_or_user(request, payload)
+    return JsonResponse(triage_payload(text, patient=patient))
+
+
+def api_ai_preconsultation_summary(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Use POST.'}, status=405)
+    payload = json_or_form_payload(request)
+    text = str(payload.get('message') or payload.get('text') or '').strip()
+    patient = patient_from_payload_or_user(request, payload)
+    result = build_response(text, patient=patient)
+    return JsonResponse({
+        'triage_level': result['triage_level'],
+        'risk': result['risk'],
+        'summary': result['preconsultation_summary'],
+        'warning': result['safety_notice'],
+    })
+
+
+@login_required
+def api_ai_conversation(request, pk):
+    session = get_object_or_404(VirtualDoctorSession.objects.select_related('patient'), pk=pk)
+    role = current_role(request.user)
+    if role == UserProfile.Role.PATIENT and getattr(request.user, 'patient_record', None) != session.patient:
+        return JsonResponse({'error': 'No autorizado.'}, status=403)
+    messages_qs = session.messages.order_by('created_at')
+    return JsonResponse({
+        'conversation': serialize_ai_session(session),
+        'messages': [
+            {
+                'sender': message.get_sender_display(),
+                'text': message.text,
+                'created_at': timezone.localtime(message.created_at).isoformat(),
+            }
+            for message in messages_qs
+        ],
+    })
+
+
+def api_ai_knowledge_base(request):
+    if request.method == 'GET':
+        items = AIKnowledgeBase.objects.filter(active=True)
+        return JsonResponse({
+            'items': [
+                {
+                    'id': item.pk,
+                    'category': item.get_category_display(),
+                    'question': item.question,
+                    'answer': item.answer,
+                }
+                for item in items
+            ]
+        })
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Use GET o POST.'}, status=405)
+    if not request.user.is_authenticated or current_role(request.user) != UserProfile.Role.ADMIN:
+        return JsonResponse({'error': 'Solo administrador.'}, status=403)
+    payload = json_or_form_payload(request)
+    item = AIKnowledgeBase.objects.create(
+        category=payload.get('category') or AIKnowledgeBase.Category.PLATFORM,
+        question=str(payload.get('question') or '').strip()[:220],
+        answer=str(payload.get('answer') or '').strip(),
+        keywords=str(payload.get('keywords') or '').strip()[:300],
+        created_by=request.user,
+    )
+    return JsonResponse({'id': item.pk, 'question': item.question}, status=201)
+
+
+@login_required
+def ai_preconsultation_list(request):
+    redirect_response = patient_role_redirect(request)
+    if redirect_response:
+        return redirect_response
+
+    if request.method == 'POST':
+        session = get_object_or_404(VirtualDoctorSession, pk=request.POST.get('session_id'))
+        status = request.POST.get('status')
+        if status in dict(VirtualDoctorSession.Status.choices):
+            session.status = status
+            session.review_notes = request.POST.get('review_notes', '')[:1000]
+            session.reviewed_by = request.user
+            session.reviewed_at = timezone.now()
+            session.save(update_fields=['status', 'review_notes', 'reviewed_by', 'reviewed_at', 'updated_at'])
+            messages.success(request, 'Preconsulta IA actualizada.')
+            log_action(request, 'revisar_preconsulta_ia', session.patient, f'{session.get_status_display()}')
+        return redirect('ai_preconsultation_list')
+
+    status_filter = request.GET.get('estado') or VirtualDoctorSession.Status.PENDING
+    sessions = VirtualDoctorSession.objects.select_related('patient', 'reviewed_by').prefetch_related('messages')
+    if status_filter != 'todos':
+        sessions = sessions.filter(status=status_filter)
+    sessions = sessions.exclude(chief_complaint='')[:80]
+    return render(request, 'care/ai_preconsultation_list.html', {
+        'sessions': sessions,
+        'status_filter': status_filter,
+        'status_choices': VirtualDoctorSession.Status.choices,
+    })

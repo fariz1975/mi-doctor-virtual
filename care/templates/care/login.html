@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ingreso seguro | Mi Doctor Virtual</title>
   <link rel="stylesheet" href="{% static 'care/styles.css' %}?v=20260709-audio-upload">
-  <script defer src="{% static 'care/mivo-widget.js' %}?v=20260707-app"></script>
+  <script defer src="{% static 'care/mivo-widget.js' %}?v=20260709-ai"></script>
 </head>
 <body class="login-page">
   <main class="auth-layout research-auth">
@@ -52,8 +52,11 @@
         <p class="bot">Hola. Puedo ayudarle a solicitar cita o revisar sintomas iniciales. Si hay dolor de pecho, falta de aire o desmayo, acuda al centro de salud.</p>
       </div>
       <div class="mivo-quick-actions">
+        <button type="button" data-mivo-text="Tengo sintomas y quiero orientacion">Tengo sintomas</button>
         <button type="button" data-mivo-intent="cita">Solicitar cita</button>
-        <button type="button" data-mivo-text="Tengo una urgencia o signos de alarma">Urgencia</button>
+        <button type="button" data-mivo-text="No se usar la plataforma">Ayuda</button>
+        <button type="button" data-mivo-text="Tengo presion alta">Presion alta</button>
+        <button type="button" data-mivo-text="Tengo una emergencia o signos de alarma">Emergencia</button>
         <button type="button" data-mivo-intent="recordatorios">Recordatorios</button>
       </div>
       <form data-mivo-form>

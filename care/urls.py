@@ -57,4 +57,10 @@ urlpatterns = [
     path('whatsapp/mensajes/<int:pk>/', views.whatsapp_message_detail, name='whatsapp_message_detail'),
     path('dr-virtual/', views.virtual_doctor, name='virtual_doctor'),
     path('dr-mivo/widget/', views.mivo_widget_message, name='mivo_widget_message'),
+    path('ia/preconsultas/', views.ai_preconsultation_list, name='ai_preconsultation_list'),
+    path('api/ai/chat', views.api_ai_chat, name='api_ai_chat'),
+    path('api/ai/triage', views.api_ai_triage, name='api_ai_triage'),
+    path('api/ai/preconsulta-summary', views.api_ai_preconsultation_summary, name='api_ai_preconsultation_summary'),
+    path('api/ai/conversations/<int:pk>', views.api_ai_conversation, name='api_ai_conversation'),
+    path('api/ai/knowledge-base', views.api_ai_knowledge_base, name='api_ai_knowledge_base'),
 ]

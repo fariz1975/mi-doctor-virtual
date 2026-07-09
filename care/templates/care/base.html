@@ -5,8 +5,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Mi Doctor Virtual{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'care/styles.css' %}?v=20260709-audio-upload">
-  <script defer src="{% static 'care/mivo-widget.js' %}?v=20260707-app"></script>
+  <link rel="stylesheet" href="{% static 'care/styles.css' %}?v=20260709-ai-module">
+  <script defer src="{% static 'care/mivo-widget.js' %}?v=20260709-ai"></script>
   <script defer src="{% static 'care/dependent-selects.js' %}?v=20260707-app"></script>
   <script defer src="{% static 'care/phone-country.js' %}?v=20260708-phone"></script>
   <script defer src="{% static 'care/kardex-modal.js' %}?v=20260708-modal"></script>
@@ -87,6 +87,7 @@
           {% elif user.care_profile.role == 'medico' %}
           <span class="nav-section">Medico</span>
           <a href="{% url 'dashboard' %}"><span class="nav-icon icon-medical"></span>Panel medico</a>
+          <a href="{% url 'ai_preconsultation_list' %}"><span class="nav-icon icon-message"></span>Preconsultas IA</a>
           <a href="{% url 'appointment_list' %}"><span class="nav-icon icon-calendar"></span>Mis citas</a>
           <a href="{% url 'patient_list' %}"><span class="nav-icon icon-users"></span>Pacientes</a>
           <a href="{% url 'clinical_entry_create' %}"><span class="nav-icon icon-file"></span>Historia clinica</a>
@@ -99,6 +100,7 @@
           {% elif user.care_profile.role == 'enfermero' %}
           <span class="nav-section">Enfermeria</span>
           <a href="{% url 'dashboard' %}"><span class="nav-icon icon-medical"></span>Panel enfermeria</a>
+          <a href="{% url 'ai_preconsultation_list' %}"><span class="nav-icon icon-message"></span>Preconsultas IA</a>
           <a href="{% url 'patient_list' %}"><span class="nav-icon icon-users"></span>Pacientes</a>
           <a href="{% url 'patient_create' %}"><span class="nav-icon icon-user"></span>Nuevo paciente</a>
           <a href="{% url 'clinical_entry_create' %}"><span class="nav-icon icon-file"></span>Ficha clinica</a>
@@ -111,6 +113,7 @@
           {% else %}
           <span class="nav-section">Atencion</span>
           <a href="{% url 'dashboard' %}"><span class="nav-icon icon-home"></span>Panel principal</a>
+          <a href="{% url 'ai_preconsultation_list' %}"><span class="nav-icon icon-message"></span>Preconsultas IA</a>
           <a href="{% url 'appointment_list' %}"><span class="nav-icon icon-calendar"></span>Citas</a>
           <a href="{% url 'appointment_create' %}"><span class="nav-icon icon-calendar"></span>Nuevo turno</a>
           <a href="{% url 'vital_create' %}"><span class="nav-icon icon-medical"></span>Signos vitales</a>
@@ -187,8 +190,11 @@
               <p class="bot">Hola, soy Dr. Mivo. Puedo ayudar con citas, sintomas, recordatorios y orientacion inicial. El diagnostico lo confirma el medico real.</p>
             </div>
             <div class="mivo-quick-actions">
-              <button type="button" data-mivo-intent="cita">Citas</button>
-              <button type="button" data-mivo-text="Tengo una urgencia o signos de alarma">Urgencia</button>
+              <button type="button" data-mivo-text="Tengo sintomas y quiero orientacion">Tengo sintomas</button>
+              <button type="button" data-mivo-intent="cita">Quiero una cita</button>
+              <button type="button" data-mivo-text="No se usar la plataforma">Ayuda</button>
+              <button type="button" data-mivo-text="Tengo presion alta">Presion alta</button>
+              <button type="button" data-mivo-text="Tengo una emergencia o signos de alarma">Emergencia</button>
               <button type="button" data-mivo-intent="recordatorios">Recordatorios</button>
             </div>
             <form data-mivo-form>

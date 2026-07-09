@@ -1,3 +1,4 @@
+import json
 import shutil
 import tempfile
 from datetime import timedelta
@@ -10,6 +11,7 @@ from django.utils import timezone
 
 from .models import (
     Appointment,
+    AIKnowledgeBase,
     ClinicalAttachment,
     Consent,
     ExamOrder,
@@ -17,6 +19,7 @@ from .models import (
     Patient,
     UserProfile,
 )
+from .virtual_doctor import build_response, sanitize_for_ai, triage_payload
 
 
 TEST_MEDIA_ROOT = tempfile.mkdtemp(prefix='mdv-test-media-')
@@ -214,3 +217,82 @@ class ClinicalAttachmentFlowTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.content, b'12345')
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'], AI_ENABLED=False, OPENAI_API_KEY='sk-test-secret')
+class VirtualDoctorAITests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.parish = Parish.objects.create(name='Ricaurte', canton='Chone')
+        self.admin = User.objects.create_user('admin-ai', password='test-pass')
+        UserProfile.objects.create(user=self.admin, role=UserProfile.Role.ADMIN)
+        self.patient_user = User.objects.create_user('1300000099', password='test-pass')
+        UserProfile.objects.create(user=self.patient_user, role=UserProfile.Role.PATIENT)
+        self.patient = Patient.objects.create(
+            user=self.patient_user,
+            first_name='Jose',
+            last_name='Demo',
+            national_id='1300000099',
+            phone='0980000099',
+            parish=self.parish,
+        )
+
+    def test_triage_marks_chest_pain_and_breathing_as_high(self):
+        result = build_response('Tengo dolor de pecho y falta de aire desde hace una hora', patient=self.patient)
+        self.assertEqual(result['triage_level'], 'alto')
+        self.assertEqual(result['risk'], 'urgente')
+        self.assertIn('atencion urgente', result['reply'].lower())
+        self.assertIn('No puedo diagnosticarle', result['reply'])
+
+    def test_chatbot_does_not_diagnose_or_prescribe(self):
+        result = build_response('Tengo tos y fiebre, que antibiotico o dosis debo tomar?', patient=self.patient)
+        reply = result['reply'].lower()
+        self.assertNotIn('su diagnostico es', reply)
+        self.assertNotIn('tome 1', reply)
+        self.assertIn('no puedo recetar medicamentos ni indicar dosis', reply)
+
+    def test_preconsultation_summary_is_generated(self):
+        result = build_response('Dolor de cabeza desde ayer. Presion 150/95. Tengo hipertension.', patient=self.patient)
+        summary = result['preconsultation_summary']
+        self.assertIn('Motivo de consulta', summary)
+        self.assertIn('Signos vitales', summary)
+        self.assertIn('Nivel de prioridad sugerido', summary)
+        self.assertIn('Debe ser validado por un profesional de salud', summary)
+
+    def test_mock_mode_works_without_api_key(self):
+        result = build_response('No se usar la plataforma y quiero una cita')
+        self.assertEqual(result['source'], 'mock')
+        self.assertIn('Este asistente no reemplaza', result['reply'])
+
+    def test_knowledge_base_is_prioritized(self):
+        AIKnowledgeBase.objects.create(
+            category=AIKnowledgeBase.Category.TELEMEDICINE,
+            question='Que es telemedicina?',
+            answer='La telemedicina permite atencion a distancia con personal de salud.',
+            keywords='telemedicina distancia consulta',
+        )
+        result = build_response('Que es telemedicina?')
+        self.assertEqual(result['source'], 'base_conocimiento')
+        self.assertIn('atencion a distancia', result['reply'])
+
+    def test_api_key_is_not_rendered_in_frontend(self):
+        response = self.client.get(reverse('login'))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'sk-test-secret')
+        self.assertNotContains(response, 'OPENAI_API_KEY')
+
+    def test_sensitive_data_is_sanitized_before_provider(self):
+        sanitized = sanitize_for_ai('Mi cedula es 1300000099 y mi telefono 0980000099')
+        self.assertNotIn('1300000099', sanitized)
+        self.assertNotIn('0980000099', sanitized)
+
+    def test_ai_chat_endpoint_returns_spanish_warning(self):
+        response = self.client.post(
+            reverse('api_ai_chat'),
+            data=json.dumps({'message': 'Tengo presion 150/95 y mareo'}),
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertIn(payload['triage_level'], ['medio', 'alto'])
+        self.assertIn('Este asistente no reemplaza', payload['safety_notice'])

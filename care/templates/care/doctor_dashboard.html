@@ -13,6 +13,7 @@
 <section class="stat-grid compact">
   <article><small>Pendientes de revision</small><strong>{{ pending_review }}</strong><span>Citas no listas</span></article>
   <article><small>Urgencias derivadas</small><strong>{{ urgent_referrals }}</strong><span>Prioridad alta</span></article>
+  <article><small>Preconsultas IA</small><strong>{{ virtual_pending }}</strong><a href="{% url 'ai_preconsultation_list' %}">Revisar Dr. Mivo</a></article>
   <article><small>Fotos/archivos</small><strong>{{ attachments_pending }}</strong><a href="{% url 'attachment_list' %}">Revisar bandeja</a></article>
   <article><small>Resultados</small><strong>{{ orders_pending }}</strong><span>Ordenes recibidas</span></article>
 </section>

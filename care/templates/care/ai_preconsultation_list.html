@@ -1,0 +1,83 @@
+{% extends 'care/base.html' %}
+{% block title %}Preconsultas IA{% endblock %}
+{% block page_title %}Preconsultas IA{% endblock %}
+{% block content %}
+<section class="section-head">
+  <div>
+    <p class="eyebrow">Dr. Mivo - Asistente Doctor Virtual</p>
+    <h2>Preconsultas para revisar</h2>
+    <p class="lead">Conversaciones resumidas por IA para apoyar al personal de salud. No son diagnosticos ni indicaciones medicas finales.</p>
+  </div>
+  <a class="secondary" href="{% url 'virtual_doctor' %}">Abrir Dr. Mivo</a>
+</section>
+
+<section class="filter-pills">
+  <a class="{% if status_filter == 'pendiente' %}active{% endif %}" href="?estado=pendiente">Pendientes</a>
+  <a class="{% if status_filter == 'revisado' %}active{% endif %}" href="?estado=revisado">Revisadas</a>
+  <a class="{% if status_filter == 'atendido' %}active{% endif %}" href="?estado=atendido">Atendidas</a>
+  <a class="{% if status_filter == 'derivado' %}active{% endif %}" href="?estado=derivado">Derivadas</a>
+  <a class="{% if status_filter == 'todos' %}active{% endif %}" href="?estado=todos">Todas</a>
+</section>
+
+<section class="ai-review-list">
+  {% for session in sessions %}
+    <article class="ai-review-card priority-{{ session.triage_level }}">
+      <header>
+        <div>
+          <span class="risk-badge {{ session.triage_level }}">Prioridad {{ session.get_triage_level_display }}</span>
+          <h3>{{ session.patient.full_name|default:"Paciente no identificado" }}</h3>
+          <p>{{ session.created_at|date:"d/m/Y H:i" }} - {{ session.get_channel_display }} - {{ session.get_status_display }}</p>
+        </div>
+        <a class="tag" href="{% url 'api_ai_conversation' session.pk %}">JSON</a>
+      </header>
+
+      <div class="ai-summary-grid">
+        <div>
+          <strong>Motivo</strong>
+          <p>{{ session.chief_complaint|default:"No registrado" }}</p>
+        </div>
+        <div>
+          <strong>Razones de prioridad</strong>
+          <p>{{ session.triage_reason|default:"Sin razones registradas" }}</p>
+        </div>
+        <div>
+          <strong>Alertas de signos vitales</strong>
+          <p>{{ session.vital_alerts|linebreaksbr|default:"Sin alertas registradas" }}</p>
+        </div>
+        <div>
+          <strong>Preguntas pendientes</strong>
+          <p>{{ session.pending_questions|linebreaksbr|default:"Sin preguntas pendientes" }}</p>
+        </div>
+      </div>
+
+      <details>
+        <summary>Ver resumen de preconsulta</summary>
+        <pre>{{ session.preconsultation_summary }}</pre>
+      </details>
+
+      <form class="inline-review-form" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="session_id" value="{{ session.pk }}">
+        <label>
+          Estado
+          <select name="status">
+            {% for value, label in status_choices %}
+              <option value="{{ value }}" {% if session.status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Nota profesional
+          <input name="review_notes" value="{{ session.review_notes }}" placeholder="Ejemplo: revisado, derivar a medicina general">
+        </label>
+        <button class="primary" type="submit">Guardar revision</button>
+      </form>
+    </article>
+  {% empty %}
+    <article class="app-panel">
+      <h2>Sin preconsultas</h2>
+      <p class="empty">Cuando un paciente use Dr. Mivo y escriba sintomas, apareceran aqui los casos para revisar.</p>
+    </article>
+  {% endfor %}
+</section>
+{% endblock %}

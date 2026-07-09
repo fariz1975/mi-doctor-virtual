@@ -48,6 +48,14 @@
 
 <section class="app-panel">
   <div class="panel-head">
+    <h2>Preconsultas Dr. Mivo</h2>
+    <a href="{% url 'ai_preconsultation_list' %}">Revisar</a>
+  </div>
+  <p><strong>{{ virtual_pending }}</strong> preconsultas pendientes para validar datos, orientar al paciente o escalar al medico.</p>
+</section>
+
+<section class="app-panel">
+  <div class="panel-head">
     <h2>Resultados y fotografias</h2>
     <a href="{% url 'attachment_list' %}">Abrir bandeja</a>
   </div>

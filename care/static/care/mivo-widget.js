@@ -94,6 +94,16 @@
     container.scrollTop = container.scrollHeight;
   }
 
+  function appendRisk(container, level) {
+    if (!level) return;
+    var label = level === "alto" ? "Prioridad alta" : level === "medio" ? "Prioridad media" : "Prioridad baja";
+    var badge = document.createElement("span");
+    badge.className = "mivo-risk-line " + level;
+    badge.textContent = label + " - orientacion, no diagnostico";
+    container.appendChild(badge);
+    container.scrollTop = container.scrollHeight;
+  }
+
   async function sendMessage(panel, message, intent) {
     var endpoint = panel.getAttribute("data-endpoint");
     var token = panel.getAttribute("data-csrf");
@@ -113,6 +123,7 @@
       });
       var data = await response.json();
       appendMessage(messages, data.reply || "No pude procesar la solicitud.", "bot");
+      appendRisk(messages, data.triage_level);
     } catch (error) {
       appendMessage(messages, "No tengo conexion en este momento. Intente nuevamente o solicite apoyo del personal de salud.", "bot");
     }

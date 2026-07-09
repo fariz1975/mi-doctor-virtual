@@ -4,6 +4,7 @@ from .models import (
     Appointment,
     AppointmentSlot,
     AuditLog,
+    AIKnowledgeBase,
     CareReminder,
     ClinicalRecordEntry,
     ClinicalAttachment,
@@ -195,11 +196,20 @@ class AuditLogAdmin(admin.ModelAdmin):
     search_fields = ('detail', 'patient__first_name', 'patient__last_name')
 
 
+@admin.register(AIKnowledgeBase)
+class AIKnowledgeBaseAdmin(admin.ModelAdmin):
+    list_display = ('category', 'question', 'active', 'sort_order', 'updated_at')
+    list_filter = ('category', 'active')
+    search_fields = ('question', 'answer', 'keywords')
+    list_editable = ('active', 'sort_order')
+
+
 @admin.register(VirtualDoctorSession)
 class VirtualDoctorSessionAdmin(admin.ModelAdmin):
-    list_display = ('created_at', 'patient', 'channel', 'stage', 'risk', 'escalated')
-    list_filter = ('channel', 'stage', 'risk', 'escalated')
-    search_fields = ('patient__first_name', 'patient__last_name', 'chief_complaint', 'summary')
+    list_display = ('created_at', 'patient', 'channel', 'stage', 'triage_level', 'risk', 'status', 'escalated')
+    list_filter = ('channel', 'stage', 'triage_level', 'risk', 'status', 'escalated')
+    search_fields = ('patient__first_name', 'patient__last_name', 'chief_complaint', 'summary', 'preconsultation_summary')
+    readonly_fields = ('preconsultation_summary', 'triage_reason', 'pending_questions', 'vital_alerts', 'reviewed_at')
 
 
 @admin.register(VirtualDoctorMessage)

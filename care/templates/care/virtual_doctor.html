@@ -17,6 +17,7 @@
   <article class="panel chat-panel">
     <div class="chat-status">
       <span>Etapa: <strong>{{ session.get_stage_display }}</strong></span>
+      <span class="tag {{ session.triage_level }}">Prioridad {{ session.get_triage_level_display }}</span>
       <span class="tag {{ session.risk }}">Riesgo {{ session.get_risk_display }}</span>
       {% if session.escalated %}
         <span class="tag urgente">Requiere revision medica</span>
@@ -60,6 +61,12 @@
       <strong>Mensaje para pacientes</strong>
       <p>Dr. Mivo orienta y prepara su consulta. Si tiene dolor de pecho, falta de aire, desmayo, sangrado o empeora, acuda al centro de salud mas cercano.</p>
     </div>
+    {% if session.preconsultation_summary %}
+      <div class="clinical-note">
+        <strong>Resumen para personal de salud</strong>
+        <p>{{ session.preconsultation_summary|linebreaksbr }}</p>
+      </div>
+    {% endif %}
   </aside>
 </section>
 {% endblock %}

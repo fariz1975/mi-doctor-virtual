@@ -721,6 +721,35 @@ class CareReminder(TimeStampedModel):
         return f'{self.get_recipient_display()} - {self.patient.full_name} - {self.remind_at:%Y-%m-%d %H:%M}'
 
 
+class AIKnowledgeBase(TimeStampedModel):
+    class Category(models.TextChoices):
+        PLATFORM = 'plataforma', 'Uso de la plataforma'
+        TELEMEDICINE = 'telemedicina', 'Telemedicina'
+        PRIVACY = 'privacidad', 'Datos personales'
+        HYPERTENSION = 'hipertension', 'Hipertension'
+        DIABETES = 'diabetes', 'Diabetes'
+        MATERNAL = 'materna', 'Salud materna'
+        CHILD = 'infantil', 'Salud infantil'
+        ALARM = 'alarma', 'Signos de alarma'
+        SELF_CARE = 'autocuidado', 'Prevencion y autocuidado'
+
+    category = models.CharField(max_length=24, choices=Category.choices, default=Category.PLATFORM)
+    question = models.CharField(max_length=220)
+    answer = models.TextField()
+    keywords = models.CharField(max_length=300, blank=True)
+    active = models.BooleanField(default=True)
+    sort_order = models.PositiveSmallIntegerField(default=0)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+
+    class Meta:
+        ordering = ['category', 'sort_order', 'question']
+        verbose_name = 'base de conocimiento IA'
+        verbose_name_plural = 'base de conocimiento IA'
+
+    def __str__(self):
+        return f'{self.get_category_display()} - {self.question}'
+
+
 class VirtualDoctorSession(TimeStampedModel):
     class Channel(models.TextChoices):
         WEB = 'web', 'Web'
@@ -738,17 +767,42 @@ class VirtualDoctorSession(TimeStampedModel):
         HIGH = 'alto', 'Alto'
         URGENT = 'urgente', 'Urgente'
 
+    class Status(models.TextChoices):
+        PENDING = 'pendiente', 'Pendiente'
+        REVIEWED = 'revisado', 'Revisado'
+        ATTENDED = 'atendido', 'Atendido'
+        DERIVED = 'derivado', 'Derivado'
+
+    class TriageLevel(models.TextChoices):
+        LOW = 'bajo', 'Bajo'
+        MEDIUM = 'medio', 'Medio'
+        HIGH = 'alto', 'Alto'
+
     patient = models.ForeignKey(Patient, on_delete=models.SET_NULL, null=True, blank=True, related_name='virtual_sessions')
     channel = models.CharField(max_length=20, choices=Channel.choices, default=Channel.WEB)
     stage = models.CharField(max_length=20, choices=Stage.choices, default=Stage.NURSING)
     risk = models.CharField(max_length=20, choices=Risk.choices, default=Risk.LOW)
+    triage_level = models.CharField(max_length=12, choices=TriageLevel.choices, default=TriageLevel.LOW)
     chief_complaint = models.CharField(max_length=220, blank=True)
     summary = models.TextField(blank=True)
+    preconsultation_summary = models.TextField(blank=True)
+    triage_reason = models.TextField(blank=True)
+    pending_questions = models.TextField(blank=True)
+    vital_alerts = models.TextField(blank=True)
+    knowledge_used = models.ForeignKey(AIKnowledgeBase, on_delete=models.SET_NULL, null=True, blank=True, related_name='virtual_sessions')
+    consent_accepted = models.BooleanField(default=False)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    review_notes = models.TextField(blank=True)
     escalated = models.BooleanField(default=False)
     reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='reviewed_virtual_sessions')
+    reviewed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['status', 'triage_level', 'risk']),
+            models.Index(fields=['patient', '-created_at']),
+        ]
 
     def __str__(self):
         patient = self.patient.full_name if self.patient else 'Paciente no identificado'

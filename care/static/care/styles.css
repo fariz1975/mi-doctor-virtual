@@ -1074,6 +1074,195 @@ body {
   }
 }
 
+/* AI preconsultation review */
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 18px;
+}
+
+.filter-pills a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #cfe0ed;
+  background: #fff;
+  color: #174061;
+  text-decoration: none;
+  font-weight: 750;
+}
+
+.filter-pills a.active {
+  background: #dff2f6;
+  border-color: #8bc9d6;
+  color: #0e5b73;
+}
+
+.ai-review-list {
+  display: grid;
+  gap: 16px;
+}
+
+.ai-review-card {
+  background: #fff;
+  border: 1px solid #d6e4ee;
+  border-left: 6px solid #8bc9d6;
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 12px 34px rgba(17, 46, 78, .06);
+}
+
+.ai-review-card.priority-medio {
+  border-left-color: #d99a2b;
+}
+
+.ai-review-card.priority-alto {
+  border-left-color: #c51630;
+}
+
+.ai-review-card header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+.ai-review-card h3 {
+  margin: 8px 0 4px;
+  color: #10233f;
+  font-size: 22px;
+}
+
+.ai-review-card header p {
+  margin: 0;
+  color: #51677c;
+}
+
+.risk-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #eaf7f9;
+  color: #0f6278;
+  font-size: 12px;
+  font-weight: 850;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.risk-badge.medio {
+  background: #fff3dc;
+  color: #8a5300;
+}
+
+.risk-badge.alto {
+  background: #ffe8eb;
+  color: #a10f25;
+}
+
+.ai-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ai-summary-grid div {
+  border-radius: 12px;
+  background: #f7fafc;
+  padding: 12px;
+}
+
+.ai-summary-grid strong {
+  display: block;
+  color: #40576b;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+.ai-summary-grid p {
+  margin: 0;
+  color: #10233f;
+}
+
+.ai-review-card details {
+  margin: 14px 0;
+  border: 1px solid #dce8f0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #fbfdff;
+}
+
+.ai-review-card summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: #123b68;
+}
+
+.ai-review-card pre {
+  white-space: pre-wrap;
+  margin: 12px 0 0;
+  color: #23384e;
+  font-family: "Segoe UI", Arial, sans-serif;
+  line-height: 1.45;
+}
+
+.inline-review-form {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.inline-review-form label {
+  display: grid;
+  gap: 6px;
+  color: #40576b;
+  font-weight: 750;
+}
+
+.inline-review-form select,
+.inline-review-form input {
+  min-height: 44px;
+}
+
+.mivo-risk-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #eaf7f9;
+  color: #0f6278;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.mivo-risk-line.alto {
+  background: #ffe8eb;
+  color: #a10f25;
+}
+
+.mivo-risk-line.medio {
+  background: #fff3dc;
+  color: #8a5300;
+}
+
+@media (max-width: 780px) {
+  .ai-review-card header,
+  .ai-summary-grid,
+  .inline-review-form {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+}
+
 /* App shell redesign */
 .app-page {
   background: #eef3f8;

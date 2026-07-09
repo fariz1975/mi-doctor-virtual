@@ -12,7 +12,7 @@ como parte de un proyecto de investigacion de ULEAM y RECITEIS.
 - Signos vitales manuales o procedentes de dispositivos IoT.
 - Resultados, fotografias clinicas y audios con validacion de enfermeria y revision medica.
 - Recordatorios y alertas para pacientes y personal sanitario.
-- Dr. Mivo como asistente de preconsulta y triaje supervisado.
+- Dr. Mivo como modulo de IA: chatbot, triaje por reglas, base de conocimiento local y resumen de preconsulta supervisado.
 - Integracion preparada para WhatsApp Cloud API.
 - Control de acceso, consentimiento y auditoria de acciones.
 
@@ -61,7 +61,29 @@ Para reconstruir o completar los datos de demostracion:
 ```powershell
 python manage.py seed_demo
 python manage.py seed_attachment_examples
+python manage.py seed_ai_knowledge
 ```
+
+## Modulo IA: Dr. Mivo
+
+Dr. Mivo funciona como asistente de orientacion y preconsulta. No diagnostica,
+no receta medicamentos y no reemplaza al medico. El triage inicial se basa en
+reglas explicitas para priorizar casos como bajo, medio o alto. Si detecta
+senales de alarma, recomienda acudir al centro de salud o contactar emergencias.
+
+Rutas principales:
+
+- `POST /api/ai/chat`
+- `POST /api/ai/triage`
+- `POST /api/ai/preconsulta-summary`
+- `GET /api/ai/conversations/<id>`
+- `GET /api/ai/knowledge-base`
+- `POST /api/ai/knowledge-base` solo administrador
+- `/ia/preconsultas/` vista para medico, enfermeria y administrador
+
+El sistema usa primero la base de conocimiento editable `AIKnowledgeBase`. Si
+no hay clave de IA configurada, trabaja en modo mock seguro para poder probar
+el flujo completo sin enviar datos a proveedores externos.
 
 ## Pruebas
 
@@ -82,6 +104,12 @@ $env:WHATSAPP_CLOUD_TOKEN='token-de-meta'
 $env:WHATSAPP_PHONE_NUMBER_ID='id-del-numero'
 $env:WHATSAPP_WEBHOOK_VERIFY_TOKEN='token-de-verificacion'
 $env:WHATSAPP_APP_SECRET='secreto-de-la-aplicacion'
+$env:AI_ENABLED='0'
+$env:AI_PROVIDER='mock'
+$env:AI_MODEL='gpt-4.1-mini'
+$env:OPENAI_API_KEY=''
+$env:AI_MAX_TOKENS='320'
+$env:AI_TEMPERATURE='0.2'
 ```
 
 Para produccion, la configuracion admite PostgreSQL mediante `POSTGRES_DB`,
