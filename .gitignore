@@ -17,7 +17,11 @@ env/
 !db.sqlite3
 
 # Uploaded clinical files and collected static output
-media/
+media/*
+!media/clinical_attachments/
+media/clinical_attachments/*
+!media/clinical_attachments/demo/
+!media/clinical_attachments/demo/**
 staticfiles/
 
 # Logs and local artifacts

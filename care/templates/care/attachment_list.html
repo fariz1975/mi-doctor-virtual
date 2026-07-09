@@ -5,8 +5,8 @@
 <section class="section-head page-head attachment-work-head">
   <div>
     <p class="eyebrow">Bandeja clinica protegida</p>
-    <h1>Resultados y fotografias por revisar</h1>
-    <p class="lead">Valide el archivo, relacione la cita u orden y registre la accion para el paciente.</p>
+    <h1>{{ queue_title }}</h1>
+    <p class="lead">{{ queue_description }}</p>
   </div>
   <div class="hero-actions">
     <span class="pending-counter"><strong>{{ pending_count }}</strong> pendientes</span>
@@ -15,7 +15,7 @@
 </section>
 
 <section class="attachment-filter-bar">
-  <a class="{% if not status_filter %}active{% endif %}" href="{% url 'attachment_list' %}">Todos</a>
+  <a class="{% if not status_filter %}active{% endif %}" href="{% url 'attachment_list' %}">Pendientes</a>
   {% for value, label in status_choices %}
     <a class="{% if status_filter == value %}active{% endif %}" href="{% url 'attachment_list' %}?estado={{ value }}">{{ label }}</a>
   {% endfor %}
@@ -32,7 +32,7 @@
     <article class="attachment-work-row">
       <div class="attachment-work-patient">
         <span class="attachment-type-mark {{ attachment.attachment_type }}">
-          {% if attachment.attachment_type == 'foto' %}IMG{% elif attachment.mime_type == 'application/pdf' %}PDF{% else %}DOC{% endif %}
+          {% if attachment.attachment_type == 'audio' %}AUD{% elif attachment.attachment_type == 'imagen_diagnostica' %}RX{% elif attachment.attachment_type == 'foto' %}IMG{% elif attachment.mime_type == 'application/pdf' %}PDF{% else %}DOC{% endif %}
         </span>
         <span>
           <strong>{{ attachment.patient.full_name }}</strong>

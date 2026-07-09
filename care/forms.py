@@ -629,89 +629,103 @@ class ClinicalAttachmentForm(forms.ModelForm):
 
 
 def validate_clinical_file(uploaded_file):
-    allowed_extensions = {'pdf', 'jpg', 'jpeg', 'png'}
-    allowed_types = {'application/pdf', 'image/jpeg', 'image/png'}
+    allowed_extensions = {
+        'pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif',
+        'mp3', 'm4a', 'wav', 'ogg', 'webm',
+    }
+    allowed_types = {
+        'application/pdf',
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'image/heic',
+        'image/heif',
+        'audio/mpeg',
+        'audio/mp4',
+        'audio/x-m4a',
+        'audio/wav',
+        'audio/x-wav',
+        'audio/ogg',
+        'audio/webm',
+        'video/webm',
+    }
     extension = uploaded_file.name.rsplit('.', 1)[-1].lower() if '.' in uploaded_file.name else ''
-    content_type = getattr(uploaded_file, 'content_type', '')
+    content_type = getattr(uploaded_file, 'content_type', '').split(';', 1)[0].lower()
     if extension not in allowed_extensions or content_type not in allowed_types:
-        raise forms.ValidationError('Use un archivo PDF, JPG o PNG.')
+        raise forms.ValidationError('Use una foto, PDF o audio compatible.')
     if uploaded_file.size > 10 * 1024 * 1024:
         raise forms.ValidationError('El archivo no puede superar 10 MB.')
     return uploaded_file
 
 
-class PatientClinicalAttachmentForm(forms.ModelForm):
-    consent_confirmed = forms.BooleanField(
-        label='Autorizo incorporar este archivo a mi historia clinica',
-        required=True,
+class PatientClinicalAttachmentForm(forms.Form):
+    camera_file = forms.FileField(
+        label='Tomar una foto',
+        required=False,
+        widget=forms.FileInput(attrs={
+            'accept': 'image/*',
+            'capture': 'environment',
+            'class': 'patient-upload-input',
+        }),
     )
-
-    class Meta:
-        model = ClinicalAttachment
-        fields = [
-            'attachment_type',
-            'exam_order',
-            'appointment',
-            'file',
-            'description',
-            'patient_note',
-            'consent_confirmed',
-        ]
-        labels = {
-            'attachment_type': 'Que desea subir',
-            'exam_order': 'Orden relacionada',
-            'appointment': 'Cita relacionada',
-            'file': 'Seleccione el archivo',
-            'description': 'Descripcion corta',
-            'patient_note': 'Informacion para el personal de salud',
-        }
-        help_texts = {
-            'exam_order': 'Seleccione una orden si esta subiendo su resultado.',
-            'appointment': 'Seleccione su proxima cita si envia una foto antes de la atencion.',
-            'file': 'Formatos permitidos: PDF, JPG o PNG. Maximo 10 MB.',
-            'patient_note': 'Ejemplo: fecha del examen o desde cuando presenta la herida.',
-        }
-        widgets = {
-            'patient_note': forms.Textarea(attrs={'rows': 3}),
-            'file': forms.ClearableFileInput(attrs={'accept': '.pdf,.jpg,.jpeg,.png'}),
-        }
+    document_file = forms.FileField(
+        label='Elegir foto o PDF',
+        required=False,
+        widget=forms.FileInput(attrs={
+            'accept': '.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif',
+            'class': 'patient-upload-input',
+        }),
+    )
+    audio_file = forms.FileField(
+        label='Explicacion de voz',
+        required=False,
+        widget=forms.FileInput(attrs={
+            'accept': 'audio/*,.webm',
+            'class': 'patient-audio-input',
+        }),
+    )
+    patient_note = forms.CharField(
+        label='Escriba algo breve (opcional)',
+        required=False,
+        max_length=500,
+        widget=forms.Textarea(attrs={
+            'rows': 2,
+            'placeholder': 'Ejemplo: me duele desde ayer o el examen fue esta semana.',
+        }),
+    )
+    context_order_id = forms.IntegerField(required=False, widget=forms.HiddenInput)
+    context_appointment_id = forms.IntegerField(required=False, widget=forms.HiddenInput)
 
     def __init__(self, *args, patient=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.patient = patient
-        if not patient:
-            self.fields['exam_order'].queryset = ExamOrder.objects.none()
-            self.fields['appointment'].queryset = Appointment.objects.none()
-            return
-        self.fields['exam_order'].queryset = patient.exam_orders.exclude(
-            status=ExamOrder.Status.REVIEWED,
-        ).order_by('-created_at')
-        self.fields['appointment'].queryset = patient.appointments.exclude(
-            status__in=[Appointment.Status.CANCELLED, Appointment.Status.NO_SHOW],
-        ).order_by('-scheduled_for')
-        self.fields['exam_order'].label_from_instance = (
-            lambda order: f'{order.code} - {order.exams[:75]}'
-        )
-        self.fields['appointment'].label_from_instance = (
-            lambda appointment: f'{appointment.scheduled_for:%d/%m/%Y %H:%M} - {appointment.reason[:70]}'
-        )
-        self.fields['exam_order'].empty_label = 'No corresponde a una orden'
-        self.fields['appointment'].empty_label = 'No corresponde a una cita'
-
-    def clean_file(self):
-        return validate_clinical_file(self.cleaned_data['file'])
 
     def clean(self):
         cleaned_data = super().clean()
-        appointment = cleaned_data.get('appointment')
-        exam_order = cleaned_data.get('exam_order')
-        attachment_type = cleaned_data.get('attachment_type')
-        if self.patient and appointment and appointment.patient_id != self.patient.pk:
-            self.add_error('appointment', 'La cita seleccionada no pertenece a su cuenta.')
-        if self.patient and exam_order and exam_order.patient_id != self.patient.pk:
-            self.add_error('exam_order', 'La orden seleccionada no pertenece a su cuenta.')
-        if attachment_type == ClinicalAttachment.AttachmentType.LAB_RESULT and not exam_order:
-            self.add_error('exam_order', 'Seleccione la orden correspondiente al resultado.')
+        files = [
+            cleaned_data.get('camera_file'),
+            cleaned_data.get('document_file'),
+            cleaned_data.get('audio_file'),
+        ]
+        if not any(files):
+            raise forms.ValidationError('Tome una foto, elija un archivo o grabe una explicacion.')
+        for field_name, uploaded_file in zip(
+            ('camera_file', 'document_file', 'audio_file'),
+            files,
+        ):
+            if not uploaded_file:
+                continue
+            try:
+                validate_clinical_file(uploaded_file)
+            except forms.ValidationError as error:
+                self.add_error(field_name, error)
+        if self.patient:
+            order_id = cleaned_data.get('context_order_id')
+            appointment_id = cleaned_data.get('context_appointment_id')
+            if order_id and not self.patient.exam_orders.filter(pk=order_id).exists():
+                self.add_error('context_order_id', 'La orden indicada no pertenece a su cuenta.')
+            if appointment_id and not self.patient.appointments.filter(pk=appointment_id).exists():
+                self.add_error('context_appointment_id', 'La cita indicada no pertenece a su cuenta.')
         return cleaned_data
 
 
@@ -740,8 +754,9 @@ class ClinicalAttachmentReviewForm(forms.ModelForm):
             'review_notes': forms.Textarea(attrs={'rows': 5}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, role=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.role = role
         patient = self.instance.patient if self.instance and self.instance.patient_id else None
         if patient:
             self.fields['appointment'].queryset = patient.appointments.order_by('-scheduled_for')
@@ -749,12 +764,42 @@ class ClinicalAttachmentReviewForm(forms.ModelForm):
         else:
             self.fields['appointment'].queryset = Appointment.objects.none()
             self.fields['exam_order'].queryset = ExamOrder.objects.none()
+        if role == UserProfile.Role.NURSE:
+            self.fields['status'].choices = [
+                (ClinicalAttachment.Status.RECEIVED, 'Recibido'),
+                (ClinicalAttachment.Status.VALIDATING, 'Validando archivo'),
+                (ClinicalAttachment.Status.READY, 'Listo para revision medica'),
+                (ClinicalAttachment.Status.REUPLOAD, 'Debe volver a subirlo'),
+                (ClinicalAttachment.Status.PRIORITY, 'Requiere atencion prioritaria'),
+            ]
+            self.fields['review_notes'].label = 'Nota de validacion para el medico y el paciente'
+        elif role == UserProfile.Role.DOCTOR:
+            self.fields['status'].choices = [
+                (ClinicalAttachment.Status.READY, 'Pendiente de revision medica'),
+                (ClinicalAttachment.Status.REVIEWED, 'Revisado por el medico'),
+                (ClinicalAttachment.Status.REUPLOAD, 'Debe volver a subirlo'),
+                (ClinicalAttachment.Status.PRIORITY, 'Requiere atencion prioritaria'),
+            ]
+            self.fields['review_notes'].label = 'Interpretacion u observaciones medicas'
 
     def clean(self):
         cleaned_data = super().clean()
         status = cleaned_data.get('status')
         notes = cleaned_data.get('review_notes', '').strip()
+        appointment = cleaned_data.get('appointment')
+        exam_order = cleaned_data.get('exam_order')
+        if (
+            self.role == UserProfile.Role.NURSE
+            and status in {ClinicalAttachment.Status.READY, ClinicalAttachment.Status.PRIORITY}
+            and not appointment
+            and not exam_order
+        ):
+            self.add_error(
+                'appointment',
+                'Relacione una cita u orden antes de enviarlo a revision medica.',
+            )
         if status in {
+            ClinicalAttachment.Status.READY,
             ClinicalAttachment.Status.REVIEWED,
             ClinicalAttachment.Status.REUPLOAD,
             ClinicalAttachment.Status.PRIORITY,

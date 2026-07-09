@@ -10,7 +10,7 @@ como parte de un proyecto de investigacion de ULEAM y RECITEIS.
 - Agenda por especialidad, medico y turnos disponibles.
 - Teleconsultas, derivaciones, recetas y ordenes de examenes en PDF.
 - Signos vitales manuales o procedentes de dispositivos IoT.
-- Resultados, fotografias clinicas y archivos con revision profesional.
+- Resultados, fotografias clinicas y audios con validacion de enfermeria y revision medica.
 - Recordatorios y alertas para pacientes y personal sanitario.
 - Dr. Mivo como asistente de preconsulta y triaje supervisado.
 - Integracion preparada para WhatsApp Cloud API.
@@ -26,8 +26,10 @@ implementacion real se debe usar una base independiente, almacenamiento privado
 para archivos clinicos, HTTPS, copias cifradas y credenciales secretas mediante
 variables de entorno.
 
-Los archivos cargados por pacientes se guardan en `media/` y no se publican en
-Git.
+Los archivos reales cargados por pacientes se guardan en `media/` y no se
+publican en Git. La carpeta `media/clinical_attachments/demo/` contiene
+unicamente ejemplos sinteticos rastreados para las practicas: radiografia,
+herida superficial, resultado de laboratorio y nota de voz.
 
 ## Usuarios de prueba
 
@@ -58,6 +60,7 @@ Para reconstruir o completar los datos de demostracion:
 
 ```powershell
 python manage.py seed_demo
+python manage.py seed_attachment_examples
 ```
 
 ## Pruebas

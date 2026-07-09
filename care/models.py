@@ -587,6 +587,7 @@ def clinical_attachment_upload_path(instance, filename):
 class ClinicalAttachment(TimeStampedModel):
     class AttachmentType(models.TextChoices):
         PHOTO = 'foto', 'Foto clinica'
+        AUDIO = 'audio', 'Explicacion de voz'
         LAB_RESULT = 'resultado_laboratorio', 'Resultado de laboratorio'
         DIAGNOSTIC_IMAGE = 'imagen_diagnostica', 'Imagen diagnostica'
         DOCUMENT = 'documento', 'Documento'
@@ -636,6 +637,14 @@ class ClinicalAttachment(TimeStampedModel):
     priority = models.CharField(max_length=12, choices=Priority.choices, default=Priority.NORMAL)
     clinical_action = models.CharField(max_length=24, choices=ClinicalAction.choices, default=ClinicalAction.PENDING)
     review_notes = models.TextField(blank=True)
+    validated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='validated_clinical_attachments',
+    )
+    validated_at = models.DateTimeField(null=True, blank=True)
     reviewed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -660,9 +669,19 @@ class ClinicalAttachment(TimeStampedModel):
         return f'{self.get_attachment_type_display()} - {self.patient.full_name}'
 
     def save(self, *args, **kwargs):
-        self.reviewed = self.status in {self.Status.REVIEWED, self.Status.PRIORITY}
+        self.reviewed = self.status == self.Status.REVIEWED
         self.requires_review = self.status not in {self.Status.REVIEWED, self.Status.REUPLOAD}
         super().save(*args, **kwargs)
+
+    @property
+    def patient_status_label(self):
+        if self.status in {self.Status.RECEIVED, self.Status.VALIDATING, self.Status.READY}:
+            return 'En revisión'
+        if self.status == self.Status.REVIEWED:
+            return 'Revisado'
+        if self.status == self.Status.REUPLOAD:
+            return 'Volver a enviar'
+        return 'Atención prioritaria'
 
 
 class CareReminder(TimeStampedModel):

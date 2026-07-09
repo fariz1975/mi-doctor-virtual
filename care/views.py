@@ -919,7 +919,10 @@ def doctor_dashboard(request):
             Appointment.Readiness.PENDING_BOARD,
         ]).count(),
         'urgent_referrals': Referral.objects.filter(to_doctor=request.user, priority=Appointment.Priority.URGENT).count(),
-        'attachments_pending': ClinicalAttachment.objects.filter(reviewed=False, requires_review=True).count(),
+        'attachments_pending': ClinicalAttachment.objects.filter(status__in=[
+            ClinicalAttachment.Status.READY,
+            ClinicalAttachment.Status.PRIORITY,
+        ]).count(),
         'orders_pending': ExamOrder.objects.filter(doctor=request.user, status=ExamOrder.Status.RESULT_RECEIVED).count(),
     }
     return render(request, 'care/doctor_dashboard.html', context)
@@ -1041,6 +1044,46 @@ def set_attachment_file_metadata(attachment, uploaded_file):
     attachment.file_size = uploaded_file.size
 
 
+PATIENT_FILE_CONSENT = (
+    'Autorizo incorporar los archivos, fotografias y audios que envio a mi historia clinica '
+    'para que sean revisados por el personal de salud.'
+)
+
+
+def patient_attachment_context(patient, order_id=None, appointment_id=None):
+    order = patient.exam_orders.filter(pk=order_id).first() if order_id else None
+    appointment = patient.appointments.filter(pk=appointment_id).first() if appointment_id else None
+    if order and not appointment:
+        appointment = order.appointment
+    if not appointment:
+        appointment = patient.appointments.filter(
+            scheduled_for__gte=timezone.now(),
+        ).exclude(
+            status__in=[Appointment.Status.CANCELLED, Appointment.Status.NO_SHOW],
+        ).order_by('scheduled_for').first()
+    return order, appointment
+
+
+def save_patient_attachment(patient, user, uploaded_file, attachment_type, description, note, order, appointment):
+    attachment = ClinicalAttachment(
+        patient=patient,
+        appointment=appointment,
+        exam_order=order,
+        uploaded_by=user,
+        attachment_type=attachment_type,
+        source_channel=ClinicalAttachment.SourceChannel.PLATFORM,
+        description=description,
+        patient_note=note,
+        consent_confirmed=True,
+        status=ClinicalAttachment.Status.RECEIVED,
+    )
+    set_attachment_file_metadata(attachment, uploaded_file)
+    attachment.file = uploaded_file
+    attachment.save()
+    update_attachment_context(attachment)
+    return attachment
+
+
 @login_required
 def patient_attachments(request):
     patient = getattr(request.user, 'patient_record', None)
@@ -1051,11 +1094,9 @@ def patient_attachments(request):
     order_id = request.GET.get('orden')
     appointment_id = request.GET.get('cita')
     if order_id and patient.exam_orders.filter(pk=order_id).exists():
-        initial['exam_order'] = order_id
-        initial['attachment_type'] = ClinicalAttachment.AttachmentType.LAB_RESULT
+        initial['context_order_id'] = order_id
     if appointment_id and patient.appointments.filter(pk=appointment_id).exists():
-        initial['appointment'] = appointment_id
-        initial.setdefault('attachment_type', ClinicalAttachment.AttachmentType.PHOTO)
+        initial['context_appointment_id'] = appointment_id
     form = PatientClinicalAttachmentForm(
         request.POST or None,
         request.FILES or None,
@@ -1063,21 +1104,82 @@ def patient_attachments(request):
         initial=initial,
     )
     if form.is_valid():
-        attachment = form.save(commit=False)
-        attachment.patient = patient
-        attachment.uploaded_by = request.user
-        attachment.source_channel = ClinicalAttachment.SourceChannel.PLATFORM
-        attachment.status = ClinicalAttachment.Status.RECEIVED
-        set_attachment_file_metadata(attachment, form.cleaned_data['file'])
-        attachment.save()
-        update_attachment_context(attachment)
+        context_order_id = form.cleaned_data.get('context_order_id')
+        context_appointment_id = form.cleaned_data.get('context_appointment_id')
+        order, appointment = patient_attachment_context(
+            patient,
+            context_order_id,
+            context_appointment_id,
+        )
+        document_file = form.cleaned_data.get('document_file')
+        if document_file and not order and document_file.content_type == 'application/pdf':
+            pending_orders = list(
+                patient.exam_orders.exclude(status=ExamOrder.Status.REVIEWED).order_by('-created_at')[:2]
+            )
+            if len(pending_orders) == 1:
+                order = pending_orders[0]
+                appointment = order.appointment or appointment
+        note = form.cleaned_data.get('patient_note', '').strip()
+        saved_attachments = []
+        with transaction.atomic():
+            if not patient.consents.filter(accepted=True, consent_text=PATIENT_FILE_CONSENT).exists():
+                Consent.objects.create(
+                    patient=patient,
+                    accepted=True,
+                    channel='Plataforma',
+                    consent_text=PATIENT_FILE_CONSENT,
+                    recorded_by=request.user,
+                )
+            camera_file = form.cleaned_data.get('camera_file')
+            if camera_file:
+                saved_attachments.append(save_patient_attachment(
+                    patient,
+                    request.user,
+                    camera_file,
+                    ClinicalAttachment.AttachmentType.PHOTO,
+                    'Fotografia enviada por el paciente',
+                    note,
+                    None,
+                    appointment,
+                ))
+            if document_file:
+                is_image = document_file.content_type.startswith('image/')
+                attachment_type = (
+                    ClinicalAttachment.AttachmentType.PHOTO
+                    if is_image else (
+                        ClinicalAttachment.AttachmentType.LAB_RESULT
+                        if order else ClinicalAttachment.AttachmentType.DOCUMENT
+                    )
+                )
+                saved_attachments.append(save_patient_attachment(
+                    patient,
+                    request.user,
+                    document_file,
+                    attachment_type,
+                    'Fotografia enviada por el paciente' if is_image else 'Documento enviado por el paciente',
+                    note,
+                    order if not is_image else None,
+                    appointment,
+                ))
+            audio_file = form.cleaned_data.get('audio_file')
+            if audio_file:
+                saved_attachments.append(save_patient_attachment(
+                    patient,
+                    request.user,
+                    audio_file,
+                    ClinicalAttachment.AttachmentType.AUDIO,
+                    'Explicacion de voz del paciente',
+                    note,
+                    None,
+                    appointment,
+                ))
         log_action(
             request,
             'subir_archivo_clinico_paciente',
             patient,
-            f'{attachment.get_attachment_type_display()} - {attachment.get_status_display()}',
+            f'{len(saved_attachments)} archivo(s) enviado(s) para revision',
         )
-        messages.success(request, 'Archivo recibido. El personal de salud podra revisarlo antes de su cita.')
+        messages.success(request, 'Informacion recibida. Enfermeria la organizara y la enviara al medico.')
         return redirect('patient_attachments')
     attachments = patient.attachments.select_related(
         'appointment',
@@ -1096,6 +1198,7 @@ def attachment_list(request):
     blocked = patient_role_redirect(request)
     if blocked:
         return blocked
+    role = current_role(request.user)
     status = request.GET.get('estado', '').strip()
     attachments = ClinicalAttachment.objects.select_related(
         'patient',
@@ -1103,16 +1206,53 @@ def attachment_list(request):
         'exam_order',
         'uploaded_by',
         'reviewed_by',
+        'validated_by',
     )
-    if status and status in ClinicalAttachment.Status.values:
+    if role == UserProfile.Role.NURSE:
+        default_statuses = [
+            ClinicalAttachment.Status.RECEIVED,
+            ClinicalAttachment.Status.VALIDATING,
+        ]
+        status_choices = [
+            (ClinicalAttachment.Status.RECEIVED, 'Recibidos'),
+            (ClinicalAttachment.Status.VALIDATING, 'En validacion'),
+            (ClinicalAttachment.Status.REUPLOAD, 'Solicitados nuevamente'),
+        ]
+        queue_title = 'Archivos por validar'
+        queue_description = 'Compruebe la calidad y vincule cada archivo con su cita u orden.'
+    elif role == UserProfile.Role.DOCTOR:
+        default_statuses = [
+            ClinicalAttachment.Status.READY,
+            ClinicalAttachment.Status.PRIORITY,
+        ]
+        status_choices = [
+            (ClinicalAttachment.Status.READY, 'Por revisar'),
+            (ClinicalAttachment.Status.PRIORITY, 'Prioritarios'),
+            (ClinicalAttachment.Status.REVIEWED, 'Revisados'),
+        ]
+        queue_title = 'Archivos por revisar'
+        queue_description = 'Analice los archivos que enfermeria ya valido y relaciono.'
+    else:
+        default_statuses = None
+        status_choices = ClinicalAttachment.Status.choices
+        queue_title = 'Archivos clinicos'
+        queue_description = 'Supervise la validacion y revision de los archivos clinicos.'
+    allowed_statuses = {value for value, _label in status_choices}
+    if status and status in allowed_statuses:
         attachments = attachments.filter(status=status)
+    elif default_statuses:
+        attachments = attachments.filter(status__in=default_statuses)
+    pending_query = ClinicalAttachment.objects.all()
+    if default_statuses:
+        pending_query = pending_query.filter(status__in=default_statuses)
     return render(request, 'care/attachment_list.html', {
         'attachments': attachments[:100],
         'status_filter': status,
-        'status_choices': ClinicalAttachment.Status.choices,
-        'pending_count': ClinicalAttachment.objects.exclude(
-            status__in=[ClinicalAttachment.Status.REVIEWED, ClinicalAttachment.Status.REUPLOAD],
-        ).count(),
+        'status_choices': status_choices,
+        'pending_count': pending_query.count(),
+        'queue_title': queue_title,
+        'queue_description': queue_description,
+        'role': role,
     })
 
 
@@ -1121,6 +1261,7 @@ def attachment_review(request, pk):
     blocked = patient_role_redirect(request)
     if blocked:
         return blocked
+    role = current_role(request.user)
     attachment = get_object_or_404(
         ClinicalAttachment.objects.select_related(
             'patient',
@@ -1131,14 +1272,24 @@ def attachment_review(request, pk):
         ),
         pk=pk,
     )
-    form = ClinicalAttachmentReviewForm(request.POST or None, instance=attachment)
+    if role == UserProfile.Role.DOCTOR and attachment.status not in {
+        ClinicalAttachment.Status.READY,
+        ClinicalAttachment.Status.PRIORITY,
+        ClinicalAttachment.Status.REVIEWED,
+    }:
+        messages.warning(request, 'Enfermeria todavia no ha validado este archivo.')
+        return redirect('attachment_list')
+    form = ClinicalAttachmentReviewForm(request.POST or None, instance=attachment, role=role)
     if form.is_valid():
         attachment = form.save(commit=False)
-        if attachment.status in {
-            ClinicalAttachment.Status.REVIEWED,
+        if role == UserProfile.Role.NURSE and attachment.status in {
+            ClinicalAttachment.Status.READY,
             ClinicalAttachment.Status.REUPLOAD,
             ClinicalAttachment.Status.PRIORITY,
         }:
+            attachment.validated_by = request.user
+            attachment.validated_at = timezone.now()
+        if role == UserProfile.Role.DOCTOR and attachment.status == ClinicalAttachment.Status.REVIEWED:
             attachment.reviewed_by = request.user
             attachment.reviewed_at = timezone.now()
         attachment.save()
@@ -1158,6 +1309,7 @@ def attachment_review(request, pk):
     return render(request, 'care/attachment_review.html', {
         'attachment': attachment,
         'form': form,
+        'role': role,
     })
 
 
@@ -1943,7 +2095,7 @@ def whatsapp_attachment_context(patient, message, caption):
         order = patient.exam_orders.exclude(status=ExamOrder.Status.REVIEWED).order_by('-created_at').first()
     if order:
         appointment = order.appointment
-    elif message.get('type') == 'image':
+    elif message.get('type') in {'image', 'audio'}:
         appointment = patient.appointments.filter(
             scheduled_for__gte=timezone.now(),
         ).exclude(
@@ -1990,7 +2142,7 @@ def whatsapp_webhook(request):
             value = change.get('value', {})
             for message in value.get('messages', []):
                 message_type = message.get('type')
-                if message_type not in {'image', 'document'}:
+                if message_type not in {'image', 'document', 'audio'}:
                     continue
                 patient = patient_for_whatsapp(message.get('from', ''))
                 if not patient:
@@ -2004,13 +2156,26 @@ def whatsapp_webhook(request):
                     downloaded = download_whatsapp_media(media_id)
                 except (ValueError, HTTPError, URLError, TimeoutError):
                     continue
-                if downloaded['mime_type'] not in {'application/pdf', 'image/jpeg', 'image/png'}:
+                if downloaded['mime_type'] not in {
+                    'application/pdf',
+                    'image/jpeg',
+                    'image/png',
+                    'audio/aac',
+                    'audio/amr',
+                    'audio/mpeg',
+                    'audio/mp4',
+                    'audio/ogg',
+                    'audio/opus',
+                    'audio/webm',
+                }:
                     continue
                 order, appointment = whatsapp_attachment_context(patient, message, caption)
                 if message_type == 'image':
                     attachment_type = ClinicalAttachment.AttachmentType.PHOTO
                     if any(word in caption.lower() for word in ('radiografia', 'ecografia', 'imagen diagnostica')):
                         attachment_type = ClinicalAttachment.AttachmentType.DIAGNOSTIC_IMAGE
+                elif message_type == 'audio':
+                    attachment_type = ClinicalAttachment.AttachmentType.AUDIO
                 else:
                     attachment_type = (
                         ClinicalAttachment.AttachmentType.LAB_RESULT
@@ -2031,7 +2196,10 @@ def whatsapp_webhook(request):
                     original_filename=original_filename,
                     mime_type=downloaded['mime_type'],
                     file_size=len(downloaded['content']),
-                    description=caption[:220] or 'Archivo recibido por WhatsApp',
+                    description=caption[:220] or (
+                        'Explicacion de voz recibida por WhatsApp'
+                        if message_type == 'audio' else 'Archivo recibido por WhatsApp'
+                    ),
                     patient_note=caption,
                     consent_confirmed=consent_confirmed,
                     status=(

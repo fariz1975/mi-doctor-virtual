@@ -2,54 +2,74 @@
 {% block title %}Resultados y archivos{% endblock %}
 {% block page_title %}Resultados y archivos{% endblock %}
 {% block content %}
-<section class="clinical-file-head attachment-page-head">
-  <div class="clinical-file-id">
-    <span>DOC</span>
-    <strong>Seguro</strong>
-  </div>
-  <div>
-    <p class="eyebrow">Informacion para su atencion</p>
-    <h2>Enviar un resultado o una fotografia</h2>
-    <span>El archivo quedara protegido en su historia clinica y sera revisado por personal de salud.</span>
-  </div>
-  <a class="secondary" href="{% url 'patient_portal' %}">Volver a Mi salud</a>
-</section>
-
 <section class="clinical-upload-layout">
-  <form class="clinical-upload-form" method="post" enctype="multipart/form-data">
+  <form class="clinical-upload-form patient-send-form" id="patient-send-form" method="post" enctype="multipart/form-data">
     {% csrf_token %}
+    {{ form.context_order_id }}
+    {{ form.context_appointment_id }}
     <div class="upload-form-heading">
-      <span>1</span>
+      <span class="upload-heading-send" aria-hidden="true"></span>
       <div>
-        <h2>Seleccione el archivo</h2>
-        <p>Puede enviar un resultado en PDF o una fotografia JPG/PNG.</p>
+        <h2>Enviar al personal de salud</h2>
+        <p>Tome una foto, elija un archivo o explique con su voz.</p>
       </div>
     </div>
-    <div class="form-grid attachment-form-grid">
-      {% for field in form %}
-        <label class="{% if field.field.widget.input_type == 'checkbox' %}check-field wide{% endif %}">
-          <span>{{ field.label }}</span>
-          {{ field }}
-          {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
-          {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
-        </label>
-      {% endfor %}
+    {% for error in form.non_field_errors %}<p class="upload-form-error">{{ error }}</p>{% endfor %}
+    <div class="patient-send-options">
+      <label class="patient-send-choice" for="{{ form.camera_file.id_for_label }}">
+        <span class="send-choice-icon camera-icon" aria-hidden="true"></span>
+        <strong>Tomar foto</strong>
+        <small>Abra la cámara del teléfono</small>
+        {{ form.camera_file }}
+      </label>
+      <label class="patient-send-choice" for="{{ form.document_file.id_for_label }}">
+        <span class="send-choice-icon file-icon" aria-hidden="true"></span>
+        <strong>Elegir foto o PDF</strong>
+        <small>Busque un archivo guardado</small>
+        {{ form.document_file }}
+      </label>
     </div>
+    <div class="selected-upload" id="selected-upload" aria-live="polite">Todavía no ha elegido una foto o documento.</div>
+    {% for error in form.camera_file.errors %}<small class="error">{{ error }}</small>{% endfor %}
+    {% for error in form.document_file.errors %}<small class="error">{{ error }}</small>{% endfor %}
+
+    <div class="audio-recorder" data-audio-recorder>
+      <div class="audio-recorder-copy">
+        <span class="send-choice-icon audio-icon" aria-hidden="true"></span>
+        <div>
+          <strong>Explicar con su voz</strong>
+          <small>Cuente qué siente o qué muestra la foto.</small>
+        </div>
+      </div>
+      <button class="audio-record-button" type="button" data-record-button>Grabar explicación</button>
+      <span class="audio-status" data-audio-status>No hay audio grabado.</span>
+      <audio class="audio-preview" data-audio-preview controls hidden></audio>
+      <label class="audio-file-fallback">
+        O elegir un audio guardado
+        {{ form.audio_file }}
+      </label>
+      {% for error in form.audio_file.errors %}<small class="error">{{ error }}</small>{% endfor %}
+    </div>
+
+    <label class="patient-note-field">
+      <span>{{ form.patient_note.label }}</span>
+      {{ form.patient_note }}
+      {% for error in form.patient_note.errors %}<small class="error">{{ error }}</small>{% endfor %}
+    </label>
     <div class="upload-safety-note">
-      <strong>Importante</strong>
-      <span>Una fotografia o resultado no reemplaza la consulta. El diagnostico lo registra el medico.</span>
+      <strong>Envío protegido</strong>
+      <span>Al enviar, autoriza incorporar esta información a su historia clínica para esta atención. El diagnóstico lo realiza el médico.</span>
     </div>
-    <button class="primary upload-submit" type="submit">Enviar para revision</button>
+    <button class="primary upload-submit" type="submit">Enviar al personal de salud</button>
   </form>
 
   <aside class="upload-help">
-    <p class="eyebrow">Para una fotografia clinica</p>
-    <h2>Ayude al medico a verla mejor</h2>
+    <p class="eyebrow">Para una buena foto</p>
+    <h2>Tres consejos sencillos</h2>
     <ol>
       <li>Use buena luz y enfoque la zona.</li>
       <li>No aplique filtros ni edite la imagen.</li>
-      <li>Explique desde cuando presenta el problema.</li>
-      <li>Indique si hay dolor, fiebre, sangrado o secrecion.</li>
+      <li>Grabe un audio diciendo desde cuándo presenta el problema.</li>
     </ol>
     <div class="clinical-warning">
       <strong>Signos de alarma</strong>
@@ -69,7 +89,7 @@
     {% for attachment in attachments %}
       <article class="attachment-patient-row">
         <div class="attachment-type-mark {{ attachment.attachment_type }}">
-          {% if attachment.attachment_type == 'foto' %}IMG{% elif attachment.mime_type == 'application/pdf' %}PDF{% else %}DOC{% endif %}
+          {% if attachment.attachment_type == 'audio' %}AUD{% elif attachment.attachment_type == 'imagen_diagnostica' %}RX{% elif attachment.attachment_type == 'foto' %}IMG{% elif attachment.mime_type == 'application/pdf' %}PDF{% else %}DOC{% endif %}
         </div>
         <div class="attachment-patient-main">
           <strong>{{ attachment.get_attachment_type_display }}</strong>
@@ -79,7 +99,7 @@
           {% if attachment.appointment %}<small>Cita {{ attachment.appointment.scheduled_for|date:"d/m/Y H:i" }}</small>{% endif %}
         </div>
         <div class="attachment-patient-status">
-          <span class="attachment-status {{ attachment.status }}">{{ attachment.get_status_display }}</span>
+          <span class="attachment-status {{ attachment.status }}">{{ attachment.patient_status_label }}</span>
           {% if attachment.review_notes %}<p>{{ attachment.review_notes }}</p>{% endif %}
           {% if attachment.clinical_action != 'pendiente' %}<small>{{ attachment.get_clinical_action_display }}</small>{% endif %}
           <a href="{% url 'attachment_download' attachment.pk %}" target="_blank" rel="noopener">Ver archivo</a>

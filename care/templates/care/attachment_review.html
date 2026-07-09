@@ -28,6 +28,11 @@
         <img src="{% url 'attachment_download' attachment.pk %}" alt="Archivo clinico enviado por el paciente">
       {% elif attachment.mime_type == 'application/pdf' %}
         <iframe src="{% url 'attachment_download' attachment.pk %}" title="Resultado clinico en PDF"></iframe>
+      {% elif attachment.attachment_type == 'audio' %}
+        <div class="audio-review-player">
+          <strong>Explicación de voz del paciente</strong>
+          <audio controls preload="metadata" src="{% url 'attachment_download' attachment.pk %}"></audio>
+        </div>
       {% else %}
         <div class="file-placeholder">
           <strong>Vista previa no disponible</strong>
@@ -40,6 +45,8 @@
       <dt>Descripcion</dt><dd>{{ attachment.description|default:"Sin descripcion" }}</dd>
       <dt>Nota del paciente</dt><dd>{{ attachment.patient_note|default:"Sin informacion adicional" }}</dd>
       <dt>Consentimiento</dt><dd>{{ attachment.consent_confirmed|yesno:"Confirmado,Pendiente de validar" }}</dd>
+      <dt>Validado por</dt><dd>{% if attachment.validated_by %}{{ attachment.validated_by.get_full_name|default:attachment.validated_by.username }} · {{ attachment.validated_at|date:"d/m/Y H:i" }}{% else %}Pendiente de enfermeria{% endif %}</dd>
+      <dt>Revisado por</dt><dd>{% if attachment.reviewed_by %}{{ attachment.reviewed_by.get_full_name|default:attachment.reviewed_by.username }} · {{ attachment.reviewed_at|date:"d/m/Y H:i" }}{% else %}Pendiente del medico{% endif %}</dd>
     </dl>
   </article>
 
@@ -48,8 +55,8 @@
     <div class="upload-form-heading">
       <span>2</span>
       <div>
-        <h2>Revision profesional</h2>
-        <p>Clasifique el archivo y deje una indicacion clara para el paciente.</p>
+        <h2>{% if role == 'enfermero' %}Validacion de enfermeria{% else %}Revision medica{% endif %}</h2>
+        <p>{% if role == 'enfermero' %}Verifique la calidad y relacione el archivo antes de enviarlo al medico.{% else %}Registre la interpretacion y la accion clinica correspondiente.{% endif %}</p>
       </div>
     </div>
     {% for field in form %}

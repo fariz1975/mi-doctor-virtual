@@ -4977,6 +4977,15 @@ body.app-page {
   font-weight: 750;
 }
 
+.upload-heading-send::before {
+  content: "";
+  width: 19px;
+  height: 19px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 16V7.8L8.4 10.4 7 9l5-5 5 5-1.4 1.4L13 7.8V16zM5 20v-6h2v4h10v-4h2v6z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 16V7.8L8.4 10.4 7 9l5-5 5 5-1.4 1.4L13 7.8V16zM5 20v-6h2v4h10v-4h2v6z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+
 .upload-form-heading h2,
 .upload-help h2 {
   margin: 0 0 3px;
@@ -5015,6 +5024,217 @@ body.app-page {
 
 .attachment-form-grid .check-field {
   grid-template-columns: auto minmax(0, 1fr);
+}
+
+.patient-send-form {
+  overflow: hidden;
+}
+
+.patient-send-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.patient-send-choice {
+  position: relative;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 2px 12px;
+  align-items: center;
+  min-height: 92px;
+  padding: 16px;
+  overflow: hidden;
+  border: 1px solid #c9dce7;
+  border-radius: 10px;
+  background: #f7fbfd;
+  color: #173554;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.patient-send-choice:hover,
+.patient-send-choice:focus-within {
+  border-color: #2780a0;
+  background: #edf7fa;
+}
+
+.patient-send-choice strong {
+  align-self: end;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.patient-send-choice small {
+  grid-column: 2;
+  align-self: start;
+  color: #61768a;
+  font-size: 12px;
+}
+
+.patient-upload-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.send-choice-icon {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #dceff6;
+  color: #176d8f;
+}
+
+.send-choice-icon::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  -webkit-mask: var(--send-icon) center/contain no-repeat;
+  mask: var(--send-icon) center/contain no-repeat;
+}
+
+.camera-icon {
+  --send-icon: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M9 3 7.5 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.5L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'/%3E%3C/svg%3E");
+}
+
+.file-icon {
+  --send-icon: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M6 2h8l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm7 2v5h4zM8 13h8v2H8zm0 4h6v2H8z'/%3E%3C/svg%3E");
+}
+
+.audio-icon {
+  --send-icon: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21H8v2h8v-2h-3v-3.08A7 7 0 0 0 19 11z'/%3E%3C/svg%3E");
+}
+
+.selected-upload {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #f1f5f8;
+  color: #536a7e;
+  font-size: 12px;
+}
+
+.upload-form-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff0f2;
+  color: #9d1c31;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.audio-recorder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 16px;
+  align-items: center;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid #d7e4ec;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.audio-recorder-copy {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+}
+
+.audio-recorder-copy strong,
+.audio-recorder-copy small {
+  display: block;
+}
+
+.audio-recorder-copy strong {
+  color: #173554;
+  font-size: 15px;
+}
+
+.audio-recorder-copy small,
+.audio-status {
+  margin-top: 3px;
+  color: #61768a;
+  font-size: 12px;
+}
+
+.audio-record-button {
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid #237c9d;
+  border-radius: 8px;
+  background: #edf7fa;
+  color: #155f7f;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.audio-record-button.is-recording {
+  border-color: #b81e35;
+  background: #fff0f2;
+  color: #a1182e;
+}
+
+.audio-record-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.audio-status {
+  margin: 0;
+}
+
+.audio-preview {
+  width: min(100%, 320px);
+  height: 38px;
+}
+
+.audio-file-fallback {
+  position: relative;
+  grid-column: 1 / -1;
+  width: fit-content;
+  color: #176d8f;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.audio-file-fallback input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.patient-note-field {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  color: #344d63;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.patient-note-field textarea {
+  width: 100%;
+  min-height: 70px;
+  padding: 11px 12px;
+  resize: vertical;
+  border: 1px solid #d1dee7;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #22384d;
+  font: inherit;
 }
 
 .upload-safety-note {
@@ -5105,6 +5325,16 @@ body.app-page {
 .attachment-type-mark.documento {
   background: #eef0fa;
   color: #4f4c95;
+}
+
+.attachment-type-mark.audio {
+  background: #e7f5f0;
+  color: #16715c;
+}
+
+.attachment-type-mark.imagen_diagnostica {
+  background: #e9eefb;
+  color: #334f91;
 }
 
 .attachment-patient-main strong,
@@ -5354,6 +5584,21 @@ body.app-page {
   border: 0;
 }
 
+.audio-review-player {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 460px);
+  padding: 28px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #173554;
+  text-align: center;
+}
+
+.audio-review-player audio {
+  width: 100%;
+}
+
 .file-placeholder {
   display: grid;
   gap: 6px;
@@ -5418,6 +5663,18 @@ body.app-page {
 }
 
 @media (max-width: 820px) {
+  .patient-send-options {
+    grid-template-columns: 1fr;
+  }
+
+  .audio-recorder {
+    grid-template-columns: 1fr;
+  }
+
+  .audio-file-fallback {
+    grid-column: auto;
+  }
+
   .attachment-work-labels {
     display: none;
   }

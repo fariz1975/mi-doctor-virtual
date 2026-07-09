@@ -11,6 +11,7 @@ from django.utils import timezone
 from .models import (
     Appointment,
     ClinicalAttachment,
+    Consent,
     ExamOrder,
     Parish,
     Patient,
@@ -63,17 +64,14 @@ class ClinicalAttachmentFlowTests(TestCase):
         return self.client.post(
             reverse('patient_attachments'),
             {
-                'attachment_type': ClinicalAttachment.AttachmentType.LAB_RESULT,
-                'exam_order': self.order.pk,
-                'appointment': self.appointment.pk,
-                'file': SimpleUploadedFile(
+                'context_order_id': self.order.pk,
+                'context_appointment_id': self.appointment.pk,
+                'document_file': SimpleUploadedFile(
                     'resultado.pdf',
                     b'%PDF-1.4 archivo clinico de prueba',
                     content_type='application/pdf',
                 ),
-                'description': 'Resultado de laboratorio',
                 'patient_note': 'Examen realizado esta semana.',
-                'consent_confirmed': 'on',
             },
         )
 
@@ -86,13 +84,55 @@ class ClinicalAttachmentFlowTests(TestCase):
         self.assertEqual(attachment.source_channel, ClinicalAttachment.SourceChannel.PLATFORM)
         self.assertTrue(attachment.consent_confirmed)
         self.assertEqual(attachment.mime_type, 'application/pdf')
+        self.assertEqual(attachment.exam_order, self.order)
+        self.assertTrue(Consent.objects.filter(patient=self.patient, accepted=True).exists())
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, ExamOrder.Status.RESULT_RECEIVED)
+
+    def test_patient_can_record_an_audio_explanation(self):
+        self.client.force_login(self.patient_user)
+        response = self.client.post(
+            reverse('patient_attachments'),
+            {
+                'context_appointment_id': self.appointment.pk,
+                'audio_file': SimpleUploadedFile(
+                    'explicacion.webm',
+                    b'audio clinico de prueba',
+                    content_type='audio/webm',
+                ),
+            },
+        )
+        self.assertRedirects(response, reverse('patient_attachments'))
+        attachment = ClinicalAttachment.objects.get()
+        self.assertEqual(attachment.attachment_type, ClinicalAttachment.AttachmentType.AUDIO)
+        self.assertEqual(attachment.appointment, self.appointment)
+        self.assertEqual(attachment.mime_type, 'audio/webm')
+        self.assertTrue(attachment.consent_confirmed)
 
     def test_staff_review_updates_order_and_audit_state(self):
         self.upload_result()
         attachment = ClinicalAttachment.objects.get()
         self.client.force_login(self.nurse)
+        response = self.client.post(
+            reverse('attachment_review', args=[attachment.pk]),
+            {
+                'attachment_type': attachment.attachment_type,
+                'appointment': self.appointment.pk,
+                'exam_order': self.order.pk,
+                'status': ClinicalAttachment.Status.READY,
+                'priority': ClinicalAttachment.Priority.NORMAL,
+                'clinical_action': ClinicalAttachment.ClinicalAction.FOLLOW_UP,
+                'review_notes': 'Archivo legible y relacionado con la orden.',
+            },
+        )
+        self.assertRedirects(response, reverse('attachment_review', args=[attachment.pk]))
+        attachment.refresh_from_db()
+        self.assertEqual(attachment.status, ClinicalAttachment.Status.READY)
+        self.assertEqual(attachment.validated_by, self.nurse)
+        self.assertIsNotNone(attachment.validated_at)
+        self.assertIsNone(attachment.reviewed_by)
+
+        self.client.force_login(self.doctor)
         response = self.client.post(
             reverse('attachment_review', args=[attachment.pk]),
             {
@@ -108,10 +148,38 @@ class ClinicalAttachmentFlowTests(TestCase):
         self.assertRedirects(response, reverse('attachment_review', args=[attachment.pk]))
         attachment.refresh_from_db()
         self.order.refresh_from_db()
-        self.assertEqual(attachment.reviewed_by, self.nurse)
+        self.assertEqual(attachment.reviewed_by, self.doctor)
         self.assertIsNotNone(attachment.reviewed_at)
         self.assertTrue(attachment.reviewed)
         self.assertEqual(self.order.status, ExamOrder.Status.REVIEWED)
+
+    def test_doctor_only_sees_files_validated_by_nursing(self):
+        self.upload_result()
+        received_attachment = ClinicalAttachment.objects.get()
+        ready_attachment = ClinicalAttachment.objects.create(
+            patient=self.patient,
+            appointment=self.appointment,
+            uploaded_by=self.nurse,
+            attachment_type=ClinicalAttachment.AttachmentType.PHOTO,
+            source_channel=ClinicalAttachment.SourceChannel.STAFF,
+            file=SimpleUploadedFile('herida.jpg', b'foto', content_type='image/jpeg'),
+            original_filename='herida.jpg',
+            mime_type='image/jpeg',
+            file_size=4,
+            description='Fotografia validada',
+            consent_confirmed=True,
+            status=ClinicalAttachment.Status.READY,
+            validated_by=self.nurse,
+            validated_at=timezone.now(),
+        )
+        self.client.force_login(self.doctor)
+        response = self.client.get(reverse('attachment_list'))
+        self.assertContains(response, ready_attachment.description)
+        self.assertNotContains(response, received_attachment.description)
+        denied_response = self.client.get(
+            reverse('attachment_review', args=[received_attachment.pk]),
+        )
+        self.assertRedirects(denied_response, reverse('attachment_list'))
 
     def test_file_download_is_limited_to_owner_or_staff(self):
         self.upload_result()
