@@ -6,15 +6,22 @@
   <div>
     <p class="eyebrow">{{ patient.parish.name }} - {{ patient.community_ref.name|default:patient.community|default:"Sin comunidad registrada" }}</p>
     <h1>{{ patient.full_name }}</h1>
-    <p class="lead">HC {{ patient.clinical_record_number }} - ID {{ patient.masked_id }} - {{ patient.phone }} - Acceso digital {{ patient.get_digital_access_display }}</p>
+    <p class="lead">HC {{ patient.clinical_record_number }} - Identificacion {{ patient.masked_id }} - {{ patient.phone }} - Acceso digital {{ patient.get_digital_access_display }}</p>
   </div>
   <div class="hero-actions">
     {% if not patient.user %}
       <a class="secondary" href="{% url 'patient_access_create' %}">Crear acceso</a>
+    {% else %}
+      <form method="post" action="{% url 'patient_access_resend' patient.pk %}">
+        {% csrf_token %}
+        <button class="secondary" type="submit">Reenviar acceso</button>
+      </form>
     {% endif %}
     <a class="primary" href="{% url 'appointment_create' %}">Nuevo turno</a>
+    <a class="secondary" href="{% url 'clinical_entry_create' %}">Ficha MSP</a>
+    <a class="secondary" href="{% url 'patient_condition_create' %}?patient={{ patient.pk }}">Enfermedad preexistente</a>
     <a class="secondary" href="{% url 'vital_create' %}">Registrar signos</a>
-    <a class="secondary" href="{% url 'attachment_create' %}">Subir foto</a>
+    <a class="secondary" href="{% url 'attachment_create' %}">Subir archivo</a>
   </div>
 </section>
 
@@ -24,7 +31,10 @@
     <dl class="data-list">
       <dt>Historia clinica</dt><dd>{{ patient.clinical_record_number }}</dd>
       <dt>Acceso plataforma</dt><dd>{% if patient.user %}Activo: {{ patient.user.username }}{% else %}No creado{% endif %}</dd>
+      <dt>Correo</dt><dd>{{ patient.email|default:"No registrado" }}</dd>
       <dt>Edad</dt><dd>{{ patient.age|default:"No registrada" }}</dd>
+      <dt>Sexo</dt><dd>{{ patient.sex|default:"No registrado" }}</dd>
+      <dt>Tipo de sangre</dt><dd>{{ patient.blood_type|default:"No registrado" }}</dd>
       <dt>Condiciones cronicas</dt><dd>{{ patient.chronic_conditions|default:"No registradas" }}</dd>
       <dt>Medicacion</dt><dd>{{ patient.current_medication|default:"No registrada" }}</dd>
       <dt>Alergias</dt><dd>{{ patient.allergies|default:"No registradas" }}</dd>
@@ -45,6 +55,45 @@
     </div>
     <a class="secondary block" href="{% url 'consent_create' %}">Registrar consentimiento</a>
   </article>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Enfermedades preexistentes</h2>
+    <a href="{% url 'patient_condition_create' %}?patient={{ patient.pk }}">Actualizar</a>
+  </div>
+  <div class="condition-grid">
+    {% for condition in condition_cards %}
+      <div class="condition-chip {% if condition.checked %}checked{% endif %}">
+        <span>{% if condition.checked %}&#10003;{% else %}-{% endif %}</span>
+        <div>
+          <strong>{{ condition.label }}</strong>
+          <small>{{ condition.status }}</small>
+          {% if condition.notes %}<em>{{ condition.notes }}</em>{% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>Historia clinica estructurada</h2>
+    <a href="{% url 'clinical_entry_create' %}">Nueva entrada</a>
+  </div>
+  <div class="list">
+    {% for entry in clinical_entries %}
+      <div class="row">
+        <span>
+          <strong>{{ entry.created_at|date:"d/m/Y H:i" }} - {{ entry.get_care_type_display }}</strong>
+          <small>{{ entry.chief_complaint }}{% if entry.presumptive_diagnosis %} - Dx: {{ entry.presumptive_diagnosis }}{% endif %}</small>
+        </span>
+        <span class="tag">{{ entry.provider.get_full_name|default:entry.provider.username }}</span>
+      </div>
+    {% empty %}
+      <p class="empty">Aun no hay entradas de historia clinica estructurada.</p>
+    {% endfor %}
+  </div>
 </section>
 
 <section class="grid two">
@@ -85,7 +134,7 @@
 </section>
 
 <section class="panel">
-  <h2>Dispositivos IoT vinculados</h2>
+  <h2>Dispositivos conectados vinculados</h2>
   <div class="list">
     {% for device in patient.devices.all %}
       <div class="row">
@@ -132,7 +181,10 @@
       {% for attachment in attachments %}
         <div class="row">
           <span><strong>{{ attachment.get_attachment_type_display }}</strong><small>{{ attachment.description|default:attachment.source_channel }}</small></span>
-          <span class="tag">{{ attachment.reviewed|yesno:"Revisado,Pendiente" }}</span>
+          <span>
+            <a href="{% url 'attachment_download' attachment.pk %}" target="_blank" rel="noopener">Ver</a>
+            <a class="tag" href="{% url 'attachment_review' attachment.pk %}">{{ attachment.get_status_display }}</a>
+          </span>
         </div>
       {% endfor %}
       {% if not referrals and not attachments %}

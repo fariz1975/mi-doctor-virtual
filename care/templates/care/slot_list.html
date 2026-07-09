@@ -1,18 +1,80 @@
 {% extends 'care/base.html' %}
-{% block title %}Agenda disponible{% endblock %}
-{% block page_title %}Agenda disponible{% endblock %}
+{% block title %}Agenda{% endblock %}
+{% block page_title %}Agenda{% endblock %}
 {% block content %}
 <section class="module-header">
   <div>
-    <p class="eyebrow">Flujo de agenda</p>
-    <h2>Turnos disponibles por especialidad y medico</h2>
-    <span>El paciente puede escoger una cita desde estos cupos disponibles.</span>
+    <p class="eyebrow">Calendario clinico</p>
+    <h2>Turnos libres y ocupados</h2>
+    <span>Filtre por especialidad, medico o fecha para ver la agenda semanal.</span>
   </div>
   <a class="primary" href="{% url 'slot_create' %}">Crear cupo</a>
 </section>
-<section class="app-panel">
+
+<form class="calendar-filters" method="get">
+  <label>
+    <span>Especialidad</span>
+    <select name="specialty">
+      <option value="">Todas</option>
+      {% for specialty in specialties %}
+        <option value="{{ specialty.id }}" {% if selected_specialty == specialty.id %}selected{% endif %}>{{ specialty.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>
+    <span>Medico</span>
+    <select name="doctor">
+      <option value="">Todos</option>
+      {% for profile in doctor_profiles %}
+        <option value="{{ profile.user.id }}" {% if selected_doctor == profile.user.id %}selected{% endif %}>{{ profile.user.get_full_name|default:profile.user.username }} - {{ profile.specialty.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>
+    <span>Desde la fecha</span>
+    <input type="date" name="date" value="{{ calendar_start|date:'Y-m-d' }}">
+  </label>
+  <button class="primary" type="submit">Ver calendario</button>
+</form>
+
+<section class="calendar-board staff-calendar" aria-label="Agenda semanal">
+  {% for day in calendar_days %}
+    <article class="calendar-day">
+      <header>
+        <strong>{{ day.date|date:"D" }}</strong>
+        <span>{{ day.date|date:"d/m" }}</span>
+      </header>
+      <div class="calendar-events">
+        {% for event in day.events %}
+          {% if event.kind == 'free' %}
+            <div class="slot-card free">
+              <span class="slot-time">{{ event.time|date:"H:i" }}</span>
+              <strong>Libre</strong>
+              <small>{{ event.specialty }}</small>
+              <small>{{ event.doctor }}</small>
+            </div>
+          {% else %}
+            <div class="slot-card busy">
+              <span class="slot-time">{{ event.time|date:"H:i" }}</span>
+              <strong>Ocupado</strong>
+              <small>{{ event.patient }}</small>
+              <small>{{ event.specialty }} - {{ event.doctor }}</small>
+            </div>
+          {% endif %}
+        {% empty %}
+          <p class="no-slots">Sin turnos</p>
+        {% endfor %}
+      </div>
+    </article>
+  {% endfor %}
+</section>
+
+<section class="app-panel table-panel compact-agenda-table">
+  <div class="panel-head">
+    <h2>Cupos registrados</h2>
+  </div>
   <table class="app-table">
-    <thead><tr><th>Fecha</th><th>Especialidad</th><th>Medico</th><th>Duracion</th><th>Estado</th><th>Notas</th></tr></thead>
+    <thead><tr><th>Fecha</th><th>Especialidad</th><th>Medico</th><th>Duracion</th><th>Estado</th></tr></thead>
     <tbody>
       {% for slot in slots %}
         <tr>
@@ -21,10 +83,9 @@
           <td>{{ slot.doctor.get_full_name|default:slot.doctor.username }}</td>
           <td>{{ slot.duration_minutes }} min</td>
           <td><span class="status-pill {% if slot.status == 'disponible' %}ok{% else %}off{% endif %}">{{ slot.get_status_display }}</span></td>
-          <td>{{ slot.notes|default:"-" }}</td>
         </tr>
       {% empty %}
-        <tr><td colspan="6">No hay cupos de agenda registrados.</td></tr>
+        <tr><td colspan="5">No hay cupos registrados.</td></tr>
       {% endfor %}
     </tbody>
   </table>

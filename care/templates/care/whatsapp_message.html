@@ -1,0 +1,35 @@
+{% extends 'care/base.html' %}
+{% block title %}Mensaje WhatsApp{% endblock %}
+{% block page_title %}WhatsApp{% endblock %}
+{% block content %}
+<section class="module-header">
+  <div>
+    <p class="eyebrow">Envio y auditoria</p>
+    <h2>Mensaje para {{ whatsapp_message.recipient_name|default:whatsapp_message.recipient_phone }}</h2>
+    <span>{{ whatsapp_message.provider }} - {{ whatsapp_message.get_status_display }}</span>
+  </div>
+  <div class="hero-actions">
+    <a class="primary" href="{{ whatsapp_url }}" target="_blank" rel="noopener">Abrir WhatsApp</a>
+    <button class="secondary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('wa-text').innerText)">Copiar texto</button>
+  </div>
+</section>
+
+<section class="grid two">
+  <article class="app-panel">
+    <h2>Texto del mensaje</h2>
+    <pre id="wa-text" class="whatsapp-copy">{{ whatsapp_message.message }}</pre>
+  </article>
+  <article class="app-panel">
+    <h2>Estado del envio</h2>
+    <dl class="data-list">
+      <dt>Telefono</dt><dd>{{ whatsapp_message.recipient_phone }}</dd>
+      <dt>Proveedor</dt><dd>{{ whatsapp_message.provider }}</dd>
+      <dt>Estado</dt><dd>{{ whatsapp_message.get_status_display }}</dd>
+      <dt>Fecha</dt><dd>{{ whatsapp_message.created_at|date:"d/m/Y H:i" }}</dd>
+      <dt>Paciente</dt><dd>{% if whatsapp_message.patient %}<a href="{{ whatsapp_message.patient.get_absolute_url }}">{{ whatsapp_message.patient.full_name }}</a>{% else %}No vinculado{% endif %}</dd>
+      {% if whatsapp_message.error %}<dt>Error</dt><dd>{{ whatsapp_message.error }}</dd>{% endif %}
+    </dl>
+    <p class="profile-note">En modo prueba se abre WhatsApp Web o la app del telefono. Para envio automatico se deben configurar las credenciales oficiales de WhatsApp Cloud API.</p>
+  </article>
+</section>
+{% endblock %}

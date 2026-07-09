@@ -1,55 +1,85 @@
-# TeleSalud Rural Chone
+# Mi Doctor Virtual
 
-Piloto Django para una plataforma de telemedicina rural orientada a adultos mayores, baja conectividad y uso de WhatsApp como canal principal.
+Piloto Django de telemedicina para comunidades rurales de Chone, desarrollado
+como parte de un proyecto de investigacion de ULEAM y RECITEIS.
 
-## Modulos incluidos
+## Funcionalidades
 
-- Pacientes con historia clinica basica y datos de contacto.
-- Parroquias/comunidades para escalar el piloto a otras zonas rurales.
-- Turnos y teleconsulta.
-- Consentimiento informado para atencion digital.
-- Captura de signos vitales manual, por WhatsApp, por personal de salud o por dispositivo.
-- Alertas simples para presion alta, fiebre o saturacion baja.
-- Auditoria de accesos a fichas clinicas.
-- Panel administrativo de Django.
+- Entornos diferenciados para administrador, medico, enfermeria y paciente.
+- Pacientes, historia clinica, enfermedades preexistentes y kardex.
+- Agenda por especialidad, medico y turnos disponibles.
+- Teleconsultas, derivaciones, recetas y ordenes de examenes en PDF.
+- Signos vitales manuales o procedentes de dispositivos IoT.
+- Resultados, fotografias clinicas y archivos con revision profesional.
+- Recordatorios y alertas para pacientes y personal sanitario.
+- Dr. Mivo como asistente de preconsulta y triaje supervisado.
+- Integracion preparada para WhatsApp Cloud API.
+- Control de acceso, consentimiento y auditoria de acciones.
 
-## Seguridad del piloto
+## Base de datos de demostracion
 
-- Login obligatorio para ver informacion clinica.
-- Cookies de sesion `HttpOnly`.
-- Proteccion CSRF activa.
-- Cabecera `X-Frame-Options: DENY`.
-- Bitacora `AuditLog` para accesos y acciones.
-- Identificacion del paciente enmascarada en listados.
-- Configuracion lista para activar HTTPS/HSTS en produccion.
+El repositorio incluye `db.sqlite3` para que estudiantes y desarrolladores
+puedan trabajar inmediatamente con los mismos datos ficticios.
 
-Para produccion se recomienda PostgreSQL, HTTPS obligatorio, backups cifrados, roles por perfil, cifrado de disco/base de datos, politica de retencion de datos y cumplimiento de la normativa ecuatoriana de proteccion de datos personales.
+**No introduzca datos reales de pacientes en esta base publica.** Para una
+implementacion real se debe usar una base independiente, almacenamiento privado
+para archivos clinicos, HTTPS, copias cifradas y credenciales secretas mediante
+variables de entorno.
 
-## Ejecutar localmente
+Los archivos cargados por pacientes se guardan en `media/` y no se publican en
+Git.
 
-Use el Python incluido por Codex:
+## Usuarios de prueba
 
-```powershell
-& 'C:\Users\LENOVO\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe' manage.py migrate
-& 'C:\Users\LENOVO\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe' manage.py seed_demo
-& 'C:\Users\LENOVO\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe' manage.py runserver 127.0.0.1:8000
-```
+| Perfil | Usuario | Clave |
+| --- | --- | --- |
+| Administrador | `admin` | `AdminTelemedicina2026!` |
+| Medico | `medico` | `Telemedicina2026!` |
+| Enfermeria | `enfermeria` | `Telemedicina2026!` |
+| Paciente | `paciente` | `Paciente2026!` |
 
-Usuario demo:
+Estas credenciales son exclusivamente para desarrollo local.
 
-- Usuario: `medico`
-- Clave: `Telemedicina2026!`
-
-## PostgreSQL para implementacion
-
-Defina estas variables de entorno antes de migrar:
+## Instalacion
 
 ```powershell
-$env:POSTGRES_DB='telesalud'
-$env:POSTGRES_USER='telesalud_user'
-$env:POSTGRES_PASSWORD='clave_segura'
-$env:POSTGRES_HOST='localhost'
-$env:POSTGRES_PORT='5432'
+git clone https://github.com/fariz1975/mi-doctor-virtual.git
+cd mi-doctor-virtual
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
 ```
 
-Despues ejecute migraciones. Puede mantener SQLite solo para demostracion local.
+Abra `http://127.0.0.1:8000/`.
+
+Para reconstruir o completar los datos de demostracion:
+
+```powershell
+python manage.py seed_demo
+```
+
+## Pruebas
+
+```powershell
+python manage.py check
+python manage.py test care
+```
+
+## Configuracion sensible
+
+No escriba secretos en el codigo. Configure variables de entorno:
+
+```powershell
+$env:DJANGO_SECRET_KEY='una-clave-segura'
+$env:DJANGO_DEBUG='0'
+$env:DJANGO_ALLOWED_HOSTS='dominio.example'
+$env:WHATSAPP_CLOUD_TOKEN='token-de-meta'
+$env:WHATSAPP_PHONE_NUMBER_ID='id-del-numero'
+$env:WHATSAPP_WEBHOOK_VERIFY_TOKEN='token-de-verificacion'
+$env:WHATSAPP_APP_SECRET='secreto-de-la-aplicacion'
+```
+
+Para produccion, la configuracion admite PostgreSQL mediante `POSTGRES_DB`,
+`POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` y `POSTGRES_PORT`.

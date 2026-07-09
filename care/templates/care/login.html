@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ingreso seguro | Mi Doctor Virtual</title>
-  <link rel="stylesheet" href="{% static 'care/styles.css' %}?v=20260707-app">
+  <link rel="stylesheet" href="{% static 'care/styles.css' %}?v=20260708-clinical-files">
   <script defer src="{% static 'care/mivo-widget.js' %}?v=20260707-app"></script>
 </head>
 <body class="login-page">
@@ -41,7 +41,7 @@
   <section class="mivo-widget login-floating-bot" data-draggable-bot data-bot-key="login-mivo">
     <button class="mivo-widget-toggle" type="button" aria-label="Abrir Dr. Mivo">
       <img src="{% static 'care/img/dr-mivo-icon.png' %}" width="52" height="52" alt="">
-      <span><strong>Dr. Mivo</strong><small>Chatbot de preconsulta</small></span>
+      <span><strong>Dr. Mivo</strong><small>Asistente de preconsulta</small></span>
     </button>
     <div class="mivo-widget-panel" hidden data-endpoint="{% url 'mivo_widget_message' %}" data-csrf="{{ csrf_token }}">
       <header>
@@ -54,6 +54,7 @@
       <div class="mivo-quick-actions">
         <button type="button" data-mivo-intent="cita">Solicitar cita</button>
         <button type="button" data-mivo-text="Tengo una urgencia o signos de alarma">Urgencia</button>
+        <button type="button" data-mivo-intent="recordatorios">Recordatorios</button>
       </div>
       <form data-mivo-form>
         <input name="message" placeholder="Escriba su consulta..." autocomplete="off">

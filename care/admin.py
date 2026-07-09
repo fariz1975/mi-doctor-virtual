@@ -10,16 +10,19 @@ from .models import (
     Consent,
     Community,
     DoctorProfile,
+    DoctorAssignmentAlert,
     ExamOrder,
     MedicalDevice,
     Parish,
     Patient,
+    PatientCondition,
     Prescription,
     PublicAppointmentRequest,
     Referral,
     Specialty,
     Teleconsultation,
     UserProfile,
+    WhatsAppMessage,
     VirtualDoctorMessage,
     VirtualDoctorSession,
     VitalSign,
@@ -53,6 +56,13 @@ class PatientAdmin(admin.ModelAdmin):
     search_fields = ('clinical_record_number', 'first_name', 'last_name', 'national_id', 'phone', 'community')
 
 
+@admin.register(PatientCondition)
+class PatientConditionAdmin(admin.ModelAdmin):
+    list_display = ('patient', 'condition_type', 'status', 'recorded_by', 'recorded_at')
+    list_filter = ('condition_type', 'status', 'recorded_at')
+    search_fields = ('patient__first_name', 'patient__last_name', 'patient__national_id', 'notes')
+
+
 @admin.register(Specialty)
 class SpecialtyAdmin(admin.ModelAdmin):
     list_display = ('name', 'active', 'updated_at')
@@ -79,6 +89,13 @@ class AppointmentSlotAdmin(admin.ModelAdmin):
     list_display = ('starts_at', 'specialty', 'doctor', 'duration_minutes', 'status')
     list_filter = ('status', 'specialty', 'doctor')
     search_fields = ('doctor__first_name', 'doctor__last_name', 'doctor__username', 'notes')
+
+
+@admin.register(DoctorAssignmentAlert)
+class DoctorAssignmentAlertAdmin(admin.ModelAdmin):
+    list_display = ('created_at', 'appointment', 'doctor', 'status', 'expires_at', 'responded_at')
+    list_filter = ('status', 'created_at', 'doctor')
+    search_fields = ('appointment__patient__first_name', 'appointment__patient__last_name', 'doctor__username', 'message', 'notes')
 
 
 @admin.register(PublicAppointmentRequest)
@@ -144,9 +161,24 @@ class ReferralAdmin(admin.ModelAdmin):
 
 @admin.register(ClinicalAttachment)
 class ClinicalAttachmentAdmin(admin.ModelAdmin):
-    list_display = ('patient', 'attachment_type', 'source_channel', 'requires_review', 'reviewed', 'created_at')
-    list_filter = ('attachment_type', 'source_channel', 'requires_review', 'reviewed')
-    search_fields = ('patient__first_name', 'patient__last_name', 'description')
+    list_display = (
+        'patient',
+        'attachment_type',
+        'source_channel',
+        'status',
+        'priority',
+        'reviewed_by',
+        'created_at',
+    )
+    list_filter = ('attachment_type', 'source_channel', 'status', 'priority')
+    search_fields = (
+        'patient__first_name',
+        'patient__last_name',
+        'patient__national_id',
+        'description',
+        'review_notes',
+    )
+    readonly_fields = ('original_filename', 'mime_type', 'file_size', 'reviewed_at')
 
 
 @admin.register(CareReminder)
@@ -175,3 +207,10 @@ class VirtualDoctorMessageAdmin(admin.ModelAdmin):
     list_display = ('created_at', 'session', 'sender')
     list_filter = ('sender', 'created_at')
     search_fields = ('text',)
+
+
+@admin.register(WhatsAppMessage)
+class WhatsAppMessageAdmin(admin.ModelAdmin):
+    list_display = ('created_at', 'recipient_name', 'recipient_phone', 'patient', 'provider', 'status', 'created_by')
+    list_filter = ('status', 'provider', 'created_at')
+    search_fields = ('recipient_name', 'recipient_phone', 'message', 'external_id', 'error')

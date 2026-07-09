@@ -1,0 +1,276 @@
+{% extends 'care/base.html' %}
+{% block title %}Historia clinica{% endblock %}
+{% block page_title %}Historia clinica{% endblock %}
+{% block content %}
+<section class="clinical-file-head">
+  <div class="clinical-file-id">
+    <span>HC</span>
+    <strong>{{ patient.clinical_record_number }}</strong>
+  </div>
+  <div>
+    <p class="eyebrow">Ficha clinica del paciente</p>
+    <h2>{{ patient.full_name }}</h2>
+    <span>Informacion protegida. El diagnostico final siempre corresponde al profesional de salud.</span>
+  </div>
+  <a class="secondary" href="{% url 'patient_portal' %}">Volver a Mi salud</a>
+</section>
+
+<section class="clinical-file-grid">
+  <article class="clinical-data-card">
+    <div class="panel-head">
+      <h2>Datos personales</h2>
+    </div>
+    <dl class="clinical-data-list">
+      <dt>Cedula / usuario</dt><dd>{{ patient.national_id }}</dd>
+      <dt>Edad</dt><dd>{% if patient.age %}{{ patient.age }} anios{% else %}No registrada{% endif %}</dd>
+      <dt>Sexo</dt><dd>{{ patient.sex|default:"No registrado" }}</dd>
+      <dt>Tipo de sangre</dt><dd>{{ patient.blood_type|default:"No registrado" }}</dd>
+      <dt>Telefono / WhatsApp</dt><dd>{{ patient.phone }}</dd>
+      <dt>Direccion</dt><dd>{{ patient.parish.name }}{% if patient.community_ref %} - {{ patient.community_ref.name }}{% elif patient.community %} - {{ patient.community }}{% endif %}</dd>
+    </dl>
+  </article>
+
+  <article class="clinical-data-card">
+    <div class="panel-head">
+      <h2>Enfermedades preexistentes</h2>
+    </div>
+    <div class="condition-grid">
+      {% for condition in condition_cards %}
+        <div class="condition-chip {% if condition.checked %}checked{% endif %}">
+          <span>{% if condition.checked %}&#10003;{% else %}-{% endif %}</span>
+          <div>
+            <strong>{{ condition.label }}</strong>
+            <small>{{ condition.status }}</small>
+            {% if condition.notes %}<em>{{ condition.notes }}</em>{% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<section class="clinical-data-card full">
+  <div class="panel-head">
+    <div>
+      <h2>Kardex clinico</h2>
+      <p>Lista compacta por fecha. Use los botones para revisar detalle medico, signos vitales, recetas u ordenes.</p>
+    </div>
+  </div>
+
+  <div class="kardex-table-wrap">
+    <table class="kardex-table">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th># Cita</th>
+          <th>Descripci&oacute;n</th>
+          <th>Diagn&oacute;stico</th>
+          <th>Signos vitales</th>
+          <th>Receta</th>
+          <th>Orden de ex&aacute;menes</th>
+          <th>Archivos cl&iacute;nicos</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in kardex_entries %}
+          <tr>
+            <td>
+              <strong>{{ item.date|date:"d/m/Y" }}</strong>
+              <span>{{ item.date|date:"H:i" }}</span>
+            </td>
+            <td>{{ item.appointment_code }}</td>
+            <td>
+              <strong class="kardex-summary">{{ item.summary|truncatechars:72 }}</strong>
+              <small>{{ item.title }} - {{ item.contact }}</small>
+            </td>
+            <td>
+              <button class="kardex-pill" type="button" data-kardex-open="diagnosis-{{ forloop.counter }}">
+                Ver diagn&oacute;stico
+              </button>
+            </td>
+            <td>
+              <button class="kardex-pill" type="button" data-kardex-open="vitals-{{ forloop.counter }}">
+                Ver signos
+              </button>
+            </td>
+            <td>
+              {% if item.prescriptions %}
+                <button class="kardex-pill rx" type="button" data-kardex-open="prescriptions-{{ forloop.counter }}">
+                  Ver receta{% if item.prescriptions|length > 1 %}s ({{ item.prescriptions|length }}){% endif %}
+                </button>
+              {% else %}
+                <span class="muted">Sin receta</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if item.orders %}
+                <button class="kardex-pill order" type="button" data-kardex-open="orders-{{ forloop.counter }}">
+                  Ver orden{% if item.orders|length > 1 %}es ({{ item.orders|length }}){% endif %}
+                </button>
+              {% else %}
+                <span class="muted">Sin orden</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if item.clinical_files %}
+                <button class="kardex-pill file" type="button" data-kardex-open="files-{{ forloop.counter }}">
+                  Ver archivo{% if item.clinical_files|length > 1 %}s ({{ item.clinical_files|length }}){% endif %}
+                </button>
+              {% else %}
+                <span class="muted">Sin archivo</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8">Aun no hay movimientos en la historia clinica.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% for item in kardex_entries %}
+  <dialog class="kardex-modal" id="diagnosis-{{ forloop.counter }}">
+    <header class="kardex-modal-head">
+      <div>
+        <span>{{ item.date|date:"d/m/Y H:i" }} &middot; Cita {{ item.appointment_code }}</span>
+        <h2>Diagn&oacute;stico y registro m&eacute;dico</h2>
+      </div>
+      <button type="button" data-kardex-close aria-label="Cerrar ventana" title="Cerrar">&times;</button>
+    </header>
+    <div class="kardex-modal-body">
+      <div class="kardex-modal-context">
+        <strong>{{ item.title }}</strong>
+        <span>{{ item.provider }} &middot; {{ item.contact }}</span>
+      </div>
+      <section class="kardex-modal-highlight">
+        <span>Diagn&oacute;stico registrado</span>
+        <p>{{ item.diagnosis }}</p>
+      </section>
+      <section class="kardex-modal-section">
+        <h3>Motivo o descripci&oacute;n de la atenci&oacute;n</h3>
+        <p>{{ item.summary }}</p>
+      </section>
+      <div class="clinical-detail compact">
+        {% for label, text in item.detail %}
+          <div>
+            <strong>{{ label }}</strong>
+            <p>{{ text }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="kardex-modal kardex-modal-small" id="vitals-{{ forloop.counter }}">
+    <header class="kardex-modal-head">
+      <div>
+        <span>{{ item.date|date:"d/m/Y H:i" }} &middot; Cita {{ item.appointment_code }}</span>
+        <h2>Signos vitales</h2>
+      </div>
+      <button type="button" data-kardex-close aria-label="Cerrar ventana" title="Cerrar">&times;</button>
+    </header>
+    <div class="kardex-modal-body">
+      <section class="kardex-modal-highlight vitals">
+        <span>Mediciones vinculadas a esta atenci&oacute;n</span>
+        <p>{{ item.vitals }}</p>
+      </section>
+      <p class="kardex-modal-note">Estas mediciones apoyan la atenci&oacute;n, pero deben ser interpretadas por el profesional de salud.</p>
+    </div>
+  </dialog>
+
+  {% if item.prescriptions %}
+    <dialog class="kardex-modal" id="prescriptions-{{ forloop.counter }}">
+      <header class="kardex-modal-head">
+        <div>
+          <span>{{ item.date|date:"d/m/Y H:i" }} &middot; Cita {{ item.appointment_code }}</span>
+          <h2>Recetas de esta atenci&oacute;n</h2>
+        </div>
+        <button type="button" data-kardex-close aria-label="Cerrar ventana" title="Cerrar">&times;</button>
+      </header>
+      <div class="kardex-modal-body document-modal-list">
+        {% for document in item.prescriptions %}
+          <article class="kardex-modal-document">
+            <div class="document-modal-title">
+              <div>
+                <span>Receta m&eacute;dica</span>
+                <h3>{{ document.code }}</h3>
+              </div>
+              <a class="document-print-button" href="{{ document.url }}" target="_blank" rel="noopener">Imprimir PDF</a>
+            </div>
+            <dl>
+              <dt>Diagn&oacute;stico</dt><dd>{{ document.summary }}</dd>
+              <dt>Medicamentos</dt><dd>{{ document.content|linebreaksbr }}</dd>
+              <dt>Indicaciones</dt><dd>{{ document.instructions|linebreaksbr }}</dd>
+            </dl>
+          </article>
+        {% endfor %}
+      </div>
+    </dialog>
+  {% endif %}
+
+  {% if item.orders %}
+    <dialog class="kardex-modal" id="orders-{{ forloop.counter }}">
+      <header class="kardex-modal-head">
+        <div>
+          <span>{{ item.date|date:"d/m/Y H:i" }} &middot; Cita {{ item.appointment_code }}</span>
+          <h2>&Oacute;rdenes de ex&aacute;menes</h2>
+        </div>
+        <button type="button" data-kardex-close aria-label="Cerrar ventana" title="Cerrar">&times;</button>
+      </header>
+      <div class="kardex-modal-body document-modal-list">
+        {% for document in item.orders %}
+          <article class="kardex-modal-document">
+            <div class="document-modal-title">
+              <div>
+                <span>Orden de ex&aacute;menes</span>
+                <h3>{{ document.code }}</h3>
+              </div>
+              <a class="document-print-button" href="{{ document.url }}" target="_blank" rel="noopener">Imprimir PDF</a>
+            </div>
+            <dl>
+              <dt>Estado</dt><dd>{{ document.summary }}</dd>
+              <dt>Ex&aacute;menes solicitados</dt><dd>{{ document.content|linebreaksbr }}</dd>
+              <dt>Motivo cl&iacute;nico</dt><dd>{{ document.instructions|linebreaksbr }}</dd>
+            </dl>
+          </article>
+        {% endfor %}
+      </div>
+    </dialog>
+  {% endif %}
+
+  {% if item.clinical_files %}
+    <dialog class="kardex-modal" id="files-{{ forloop.counter }}">
+      <header class="kardex-modal-head">
+        <div>
+          <span>{{ item.date|date:"d/m/Y H:i" }} &middot; {{ item.appointment_code }}</span>
+          <h2>Resultados y archivos cl&iacute;nicos</h2>
+        </div>
+        <button type="button" data-kardex-close aria-label="Cerrar ventana" title="Cerrar">&times;</button>
+      </header>
+      <div class="kardex-modal-body document-modal-list">
+        {% for clinical_file in item.clinical_files %}
+          <article class="kardex-modal-document">
+            <div class="document-modal-title">
+              <div>
+                <span>{{ clinical_file.kind }}</span>
+                <h3>{{ clinical_file.description }}</h3>
+              </div>
+              <a class="document-view-button" href="{{ clinical_file.url }}" target="_blank" rel="noopener">Ver archivo</a>
+            </div>
+            <dl>
+              <dt>Fecha recibida</dt><dd>{{ clinical_file.date|date:"d/m/Y H:i" }}</dd>
+              <dt>Estado</dt><dd><span class="attachment-status {{ clinical_file.status_code }}">{{ clinical_file.status }}</span></dd>
+              <dt>Prioridad</dt><dd>{{ clinical_file.priority }}</dd>
+              {% if clinical_file.patient_note %}<dt>Nota del paciente</dt><dd>{{ clinical_file.patient_note|linebreaksbr }}</dd>{% endif %}
+              <dt>Acci&oacute;n</dt><dd>{{ clinical_file.clinical_action }}</dd>
+              <dt>Revisi&oacute;n profesional</dt><dd>{{ clinical_file.review_notes|default:"Pendiente de revision"|linebreaksbr }}</dd>
+              {% if clinical_file.reviewer %}<dt>Revisado por</dt><dd>{{ clinical_file.reviewer }}</dd>{% endif %}
+            </dl>
+          </article>
+        {% endfor %}
+      </div>
+    </dialog>
+  {% endif %}
+{% endfor %}
+{% endblock %}

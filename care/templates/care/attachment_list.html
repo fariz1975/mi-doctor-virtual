@@ -1,0 +1,58 @@
+{% extends 'care/base.html' %}
+{% block title %}Archivos clinicos{% endblock %}
+{% block page_title %}Archivos clinicos{% endblock %}
+{% block content %}
+<section class="section-head page-head attachment-work-head">
+  <div>
+    <p class="eyebrow">Bandeja clinica protegida</p>
+    <h1>Resultados y fotografias por revisar</h1>
+    <p class="lead">Valide el archivo, relacione la cita u orden y registre la accion para el paciente.</p>
+  </div>
+  <div class="hero-actions">
+    <span class="pending-counter"><strong>{{ pending_count }}</strong> pendientes</span>
+    <a class="primary" href="{% url 'attachment_create' %}">Subir archivo</a>
+  </div>
+</section>
+
+<section class="attachment-filter-bar">
+  <a class="{% if not status_filter %}active{% endif %}" href="{% url 'attachment_list' %}">Todos</a>
+  {% for value, label in status_choices %}
+    <a class="{% if status_filter == value %}active{% endif %}" href="{% url 'attachment_list' %}?estado={{ value }}">{{ label }}</a>
+  {% endfor %}
+</section>
+
+<section class="app-panel attachment-worklist">
+  <div class="attachment-work-row attachment-work-labels">
+    <span>Paciente y archivo</span>
+    <span>Contexto clinico</span>
+    <span>Estado</span>
+    <span></span>
+  </div>
+  {% for attachment in attachments %}
+    <article class="attachment-work-row">
+      <div class="attachment-work-patient">
+        <span class="attachment-type-mark {{ attachment.attachment_type }}">
+          {% if attachment.attachment_type == 'foto' %}IMG{% elif attachment.mime_type == 'application/pdf' %}PDF{% else %}DOC{% endif %}
+        </span>
+        <span>
+          <strong>{{ attachment.patient.full_name }}</strong>
+          <small>{{ attachment.get_attachment_type_display }} &middot; {{ attachment.created_at|date:"d/m/Y H:i" }}</small>
+          <em>{{ attachment.description|default:attachment.original_filename|truncatechars:80 }}</em>
+        </span>
+      </div>
+      <div class="attachment-work-context">
+        {% if attachment.exam_order %}<strong>{{ attachment.exam_order.code }}</strong><span>Orden de examenes</span>
+        {% elif attachment.appointment %}<strong>{{ attachment.appointment.scheduled_for|date:"d/m/Y H:i" }}</strong><span>{{ attachment.appointment.reason|truncatechars:70 }}</span>
+        {% else %}<strong>Sin relacionar</strong><span>Debe vincularse durante la revision</span>{% endif %}
+      </div>
+      <div>
+        <span class="attachment-status {{ attachment.status }}">{{ attachment.get_status_display }}</span>
+        <small class="priority-text {{ attachment.priority }}">{{ attachment.get_priority_display }}</small>
+      </div>
+      <a class="secondary" href="{% url 'attachment_review' attachment.pk %}">Revisar</a>
+    </article>
+  {% empty %}
+    <p class="empty">No hay archivos en esta bandeja.</p>
+  {% endfor %}
+</section>
+{% endblock %}

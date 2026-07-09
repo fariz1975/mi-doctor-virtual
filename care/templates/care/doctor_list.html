@@ -1,21 +1,21 @@
 {% extends 'care/base.html' %}
-{% block title %}Doctores{% endblock %}
-{% block page_title %}Doctores{% endblock %}
+{% block title %}Medicos{% endblock %}
+{% block page_title %}Medicos{% endblock %}
 {% block content %}
 <section class="module-header">
   <div>
     <p class="eyebrow">Gestion clinica</p>
-    <h2>Doctores registrados</h2>
+    <h2>Medicos registrados</h2>
     <span>Administra los profesionales que atienden turnos, teleconsultas y casos escalados por Dr Virtual.</span>
   </div>
-  <a class="primary" href="{% url 'doctor_create' %}">Crear doctor</a>
+  <a class="primary" href="{% url 'doctor_create' %}">Crear medico</a>
 </section>
 
 <section class="app-panel">
   <table class="app-table">
     <thead>
       <tr>
-        <th>Doctor</th>
+        <th>Medico</th>
         <th>Especialidad</th>
         <th>Registro</th>
         <th>Telefono</th>
@@ -34,7 +34,7 @@
           <td><span class="status-pill {% if doctor.active %}ok{% else %}off{% endif %}">{{ doctor.active|yesno:"Activo,Inactivo" }}</span></td>
         </tr>
       {% empty %}
-        <tr><td colspan="6">No hay doctores registrados.</td></tr>
+        <tr><td colspan="6">No hay medicos registrados.</td></tr>
       {% endfor %}
     </tbody>
   </table>

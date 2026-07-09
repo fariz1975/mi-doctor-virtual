@@ -1,0 +1,70 @@
+{% extends 'care/base.html' %}
+{% block title %}Revisar archivo clinico{% endblock %}
+{% block page_title %}Revisar archivo clinico{% endblock %}
+{% block content %}
+<section class="attachment-review-head">
+  <div>
+    <p class="eyebrow">{{ attachment.get_attachment_type_display }}</p>
+    <h2>{{ attachment.patient.full_name }}</h2>
+    <span>HC {{ attachment.patient.clinical_record_number }} &middot; Recibido {{ attachment.created_at|date:"d/m/Y H:i" }}</span>
+  </div>
+  <div>
+    <span class="attachment-status {{ attachment.status }}">{{ attachment.get_status_display }}</span>
+    <a class="secondary" href="{% url 'attachment_list' %}">Volver a bandeja</a>
+  </div>
+</section>
+
+<section class="attachment-review-layout">
+  <article class="attachment-preview-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Archivo recibido</h2>
+        <p>{{ attachment.original_filename }} &middot; {{ attachment.file_size|filesizeformat }}</p>
+      </div>
+      <a class="secondary" href="{% url 'attachment_download' attachment.pk %}" target="_blank" rel="noopener">Abrir</a>
+    </div>
+    <div class="attachment-preview">
+      {% if attachment.mime_type == 'image/jpeg' or attachment.mime_type == 'image/png' %}
+        <img src="{% url 'attachment_download' attachment.pk %}" alt="Archivo clinico enviado por el paciente">
+      {% elif attachment.mime_type == 'application/pdf' %}
+        <iframe src="{% url 'attachment_download' attachment.pk %}" title="Resultado clinico en PDF"></iframe>
+      {% else %}
+        <div class="file-placeholder">
+          <strong>Vista previa no disponible</strong>
+          <span>Abra el archivo para revisarlo.</span>
+        </div>
+      {% endif %}
+    </div>
+    <dl class="attachment-metadata">
+      <dt>Origen</dt><dd>{{ attachment.get_source_channel_display }}</dd>
+      <dt>Descripcion</dt><dd>{{ attachment.description|default:"Sin descripcion" }}</dd>
+      <dt>Nota del paciente</dt><dd>{{ attachment.patient_note|default:"Sin informacion adicional" }}</dd>
+      <dt>Consentimiento</dt><dd>{{ attachment.consent_confirmed|yesno:"Confirmado,Pendiente de validar" }}</dd>
+    </dl>
+  </article>
+
+  <form class="attachment-review-form" method="post">
+    {% csrf_token %}
+    <div class="upload-form-heading">
+      <span>2</span>
+      <div>
+        <h2>Revision profesional</h2>
+        <p>Clasifique el archivo y deje una indicacion clara para el paciente.</p>
+      </div>
+    </div>
+    {% for field in form %}
+      <label>
+        <span>{{ field.label }}</span>
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
+      </label>
+    {% endfor %}
+    <div class="upload-safety-note">
+      <strong>Responsabilidad clinica</strong>
+      <span>La interpretacion queda auditada con su usuario, fecha y hora.</span>
+    </div>
+    <button class="primary" type="submit">Guardar revision</button>
+  </form>
+</section>
+{% endblock %}

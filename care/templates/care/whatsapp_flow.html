@@ -5,7 +5,7 @@
   <div>
     <p class="eyebrow">Canal principal para pacientes</p>
     <h1>Dr. Mivo por WhatsApp</h1>
-    <p class="lead">El mismo flujo del chat web se puede conectar a WhatsApp: primero enfermeria virtual, luego orientacion y escalamiento al medico real.</p>
+    <p class="lead">El mismo flujo del chat web se puede conectar a WhatsApp: primero apoyo de enfermeria virtual, luego orientacion y escalamiento al medico real.</p>
   </div>
   <a class="primary" href="{% url 'virtual_doctor' %}">Probar Dr. Mivo</a>
 </section>
@@ -14,14 +14,14 @@
   <div class="phone">
     <div class="chat incoming">Hola, soy Dr. Mivo de Mi Doctor Virtual. Primero recogere datos basicos para su teleconsulta.</div>
     <div class="chat incoming">1. Nombre y edad<br>2. Comunidad<br>3. Sintoma principal<br>4. Desde cuando empezo<br>5. Presion si la tiene<br>6. Enfermedades o medicamentos</div>
-    <div class="chat outgoing">Maria, 68 años, Canuto. Dolor de cabeza desde ayer. Presion 150/95. Tengo hipertension.</div>
+    <div class="chat outgoing">Maria, 68 anos, Canuto. Dolor de cabeza desde ayer. Presion 150/95. Tengo hipertension.</div>
     <div class="chat incoming urgent">Sus datos requieren revision por personal de salud. Voy a priorizar su solicitud. El diagnostico lo dara el medico real.</div>
     <div class="chat incoming">Si tiene dolor de pecho, falta de aire, desmayo o empeora, acuda al centro de salud mas cercano.</div>
   </div>
   <div class="panel">
     <h2>Implementacion recomendada</h2>
     <ul class="plain-list">
-      <li>WhatsApp Business recibe el mensaje del paciente.</li>
+      <li>WhatsApp empresarial recibe el mensaje del paciente.</li>
       <li>Django guarda la conversacion en una sesion de Dr Virtual.</li>
       <li>El motor IA clasifica riesgo y resume la preconsulta.</li>
       <li>Enfermeria o medicina revisa los casos priorizados.</li>
@@ -32,5 +32,44 @@
       <p>La IA solo apoya triaje, seguimiento y preparacion de consulta. No reemplaza al profesional de salud.</p>
     </div>
   </div>
+</section>
+
+<section class="grid two">
+  <article class="panel">
+    <h2>Probar envio por WhatsApp</h2>
+    <form method="post" action="{% url 'whatsapp_test_send' %}" class="form-stack">
+      {% csrf_token %}
+      <label>
+        <span>Nombre del destinatario</span>
+        <input name="recipient_name" placeholder="Paciente de prueba">
+      </label>
+      <label>
+        <span>Telefono / WhatsApp</span>
+        <input class="js-phone-country" name="phone" placeholder="987654321" required>
+      </label>
+      <label>
+        <span>Mensaje</span>
+        <textarea name="message" rows="5" required>Hola, este es un mensaje de prueba de Mi Doctor Virtual.</textarea>
+      </label>
+      <button class="primary" type="submit">Preparar / enviar prueba</button>
+    </form>
+  </article>
+
+  <article class="panel">
+    <h2>Mensajes recientes</h2>
+    <div class="list">
+      {% for item in recent_messages %}
+        <div class="row">
+          <span>
+            <strong>{{ item.recipient_name|default:item.recipient_phone }}</strong>
+            <small>{{ item.provider }} - {{ item.created_at|date:"d/m/Y H:i" }}</small>
+          </span>
+          <a class="tag" href="{% url 'whatsapp_message_detail' item.pk %}">{{ item.get_status_display }}</a>
+        </div>
+      {% empty %}
+        <p class="empty">Aun no hay mensajes de WhatsApp.</p>
+      {% endfor %}
+    </div>
+  </article>
 </section>
 {% endblock %}

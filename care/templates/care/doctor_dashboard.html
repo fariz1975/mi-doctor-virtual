@@ -13,9 +13,32 @@
 <section class="stat-grid compact">
   <article><small>Pendientes de revision</small><strong>{{ pending_review }}</strong><span>Citas no listas</span></article>
   <article><small>Urgencias derivadas</small><strong>{{ urgent_referrals }}</strong><span>Prioridad alta</span></article>
-  <article><small>Fotos/archivos</small><strong>{{ attachments_pending }}</strong><span>Por revisar</span></article>
+  <article><small>Fotos/archivos</small><strong>{{ attachments_pending }}</strong><a href="{% url 'attachment_list' %}">Revisar bandeja</a></article>
   <article><small>Resultados</small><strong>{{ orders_pending }}</strong><span>Ordenes recibidas</span></article>
 </section>
+
+{% if pending_alerts %}
+<section class="app-panel alert-panel">
+  <div class="panel-head">
+    <h2>Alertas urgentes por aceptar</h2>
+    <span>Si no se aceptan, el sistema puede escalarlas a otro medico.</span>
+  </div>
+  <div class="compact-list">
+    {% for alert in pending_alerts %}
+      <div class="work-row danger">
+        <span>
+          <strong>{{ alert.appointment.patient.full_name }}</strong>
+          <small>Vence {{ alert.expires_at|date:"H:i" }} - {{ alert.appointment.reason }}</small>
+        </span>
+        <form method="post" action="{% url 'doctor_alert_accept' alert.pk %}">
+          {% csrf_token %}
+          <button class="primary" type="submit">Aceptar</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 
 <section class="app-panel">
   <div class="panel-head">

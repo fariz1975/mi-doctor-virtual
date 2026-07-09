@@ -1,0 +1,93 @@
+{% extends 'care/base.html' %}
+{% block title %}Resultados y archivos{% endblock %}
+{% block page_title %}Resultados y archivos{% endblock %}
+{% block content %}
+<section class="clinical-file-head attachment-page-head">
+  <div class="clinical-file-id">
+    <span>DOC</span>
+    <strong>Seguro</strong>
+  </div>
+  <div>
+    <p class="eyebrow">Informacion para su atencion</p>
+    <h2>Enviar un resultado o una fotografia</h2>
+    <span>El archivo quedara protegido en su historia clinica y sera revisado por personal de salud.</span>
+  </div>
+  <a class="secondary" href="{% url 'patient_portal' %}">Volver a Mi salud</a>
+</section>
+
+<section class="clinical-upload-layout">
+  <form class="clinical-upload-form" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="upload-form-heading">
+      <span>1</span>
+      <div>
+        <h2>Seleccione el archivo</h2>
+        <p>Puede enviar un resultado en PDF o una fotografia JPG/PNG.</p>
+      </div>
+    </div>
+    <div class="form-grid attachment-form-grid">
+      {% for field in form %}
+        <label class="{% if field.field.widget.input_type == 'checkbox' %}check-field wide{% endif %}">
+          <span>{{ field.label }}</span>
+          {{ field }}
+          {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+          {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
+        </label>
+      {% endfor %}
+    </div>
+    <div class="upload-safety-note">
+      <strong>Importante</strong>
+      <span>Una fotografia o resultado no reemplaza la consulta. El diagnostico lo registra el medico.</span>
+    </div>
+    <button class="primary upload-submit" type="submit">Enviar para revision</button>
+  </form>
+
+  <aside class="upload-help">
+    <p class="eyebrow">Para una fotografia clinica</p>
+    <h2>Ayude al medico a verla mejor</h2>
+    <ol>
+      <li>Use buena luz y enfoque la zona.</li>
+      <li>No aplique filtros ni edite la imagen.</li>
+      <li>Explique desde cuando presenta el problema.</li>
+      <li>Indique si hay dolor, fiebre, sangrado o secrecion.</li>
+    </ol>
+    <div class="clinical-warning">
+      <strong>Signos de alarma</strong>
+      <p>Si presenta dolor intenso, falta de aire, desmayo, sangrado abundante o empeora rapidamente, busque atencion inmediata.</p>
+    </div>
+  </aside>
+</section>
+
+<section class="clinical-data-card full attachment-history">
+  <div class="panel-head">
+    <div>
+      <h2>Mis archivos enviados</h2>
+      <p>Revise aqui si el personal de salud ya recibio o reviso la informacion.</p>
+    </div>
+  </div>
+  <div class="attachment-patient-list">
+    {% for attachment in attachments %}
+      <article class="attachment-patient-row">
+        <div class="attachment-type-mark {{ attachment.attachment_type }}">
+          {% if attachment.attachment_type == 'foto' %}IMG{% elif attachment.mime_type == 'application/pdf' %}PDF{% else %}DOC{% endif %}
+        </div>
+        <div class="attachment-patient-main">
+          <strong>{{ attachment.get_attachment_type_display }}</strong>
+          <span>{{ attachment.created_at|date:"d/m/Y H:i" }} &middot; {{ attachment.get_source_channel_display }}</span>
+          <p>{{ attachment.description|default:attachment.original_filename }}</p>
+          {% if attachment.exam_order %}<small>Orden {{ attachment.exam_order.code }}</small>{% endif %}
+          {% if attachment.appointment %}<small>Cita {{ attachment.appointment.scheduled_for|date:"d/m/Y H:i" }}</small>{% endif %}
+        </div>
+        <div class="attachment-patient-status">
+          <span class="attachment-status {{ attachment.status }}">{{ attachment.get_status_display }}</span>
+          {% if attachment.review_notes %}<p>{{ attachment.review_notes }}</p>{% endif %}
+          {% if attachment.clinical_action != 'pendiente' %}<small>{{ attachment.get_clinical_action_display }}</small>{% endif %}
+          <a href="{% url 'attachment_download' attachment.pk %}" target="_blank" rel="noopener">Ver archivo</a>
+        </div>
+      </article>
+    {% empty %}
+      <p class="empty">Todavia no ha enviado resultados o fotografias.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

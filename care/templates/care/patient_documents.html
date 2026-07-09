@@ -1,0 +1,68 @@
+{% extends 'care/base.html' %}
+{% block title %}Recetas y ordenes{% endblock %}
+{% block page_title %}Recetas y ordenes{% endblock %}
+{% block content %}
+<section class="clinical-file-head documents-head">
+  <div class="clinical-file-id">
+    <span>PDF</span>
+    <strong>Historial</strong>
+  </div>
+  <div>
+    <p class="eyebrow">Documentos clinicos</p>
+    <h2>{{ patient.full_name }}</h2>
+    <span>Recetas, ordenes de examenes y documentos que pueden enviarse por WhatsApp o imprimirse.</span>
+  </div>
+  <a class="secondary" href="{% url 'patient_portal' %}">Volver a Mi salud</a>
+</section>
+
+<section class="documents-history-grid">
+  <article class="clinical-data-card">
+    <div class="panel-head">
+      <h2>Recetas medicas</h2>
+    </div>
+    <div class="document-list">
+      {% for prescription in prescriptions %}
+        <article class="document-row">
+          <div>
+            <strong>{{ prescription.code }}</strong>
+            <p>{{ prescription.created_at|date:"d/m/Y H:i" }} - Dr/a. {{ prescription.doctor.get_full_name|default:prescription.doctor.username }}</p>
+            <span>{{ prescription.diagnosis|default:"Diagnostico no registrado" }}</span>
+          </div>
+          <div class="document-actions">
+            <a class="secondary" href="{% url 'prescription_pdf' prescription.pk %}">PDF</a>
+            <a class="secondary" href="{% url 'prescription_whatsapp' prescription.pk %}">WhatsApp</a>
+          </div>
+        </article>
+      {% empty %}
+        <p class="empty">No tiene recetas registradas.</p>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="clinical-data-card">
+    <div class="panel-head">
+      <h2>Ordenes de examenes</h2>
+    </div>
+    <div class="document-list">
+      {% for order in exam_orders %}
+        <article class="document-row">
+          <div>
+            <strong>{{ order.code }}</strong>
+            <p>{{ order.created_at|date:"d/m/Y H:i" }} - Dr/a. {{ order.doctor.get_full_name|default:order.doctor.username }}</p>
+            <span>{{ order.get_status_display }}{% if order.clinical_reason %} - {{ order.clinical_reason|truncatechars:90 }}{% endif %}</span>
+          </div>
+          <div class="document-actions">
+            {% if order.status != 'revisada' %}
+              <a class="primary" href="{% url 'patient_attachments' %}?orden={{ order.pk }}">Subir resultado</a>
+            {% endif %}
+            <a class="secondary" href="{% url 'exam_order_pdf' order.pk %}">PDF</a>
+            <a class="secondary" href="{% url 'exam_order_whatsapp' order.pk %}">WhatsApp</a>
+          </div>
+        </article>
+      {% empty %}
+        <p class="empty">No tiene ordenes de examenes registradas.</p>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+{% endblock %}

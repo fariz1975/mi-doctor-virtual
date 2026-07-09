@@ -1,0 +1,48 @@
+{% extends 'care/base.html' %}
+{% block title %}Mi perfil{% endblock %}
+{% block page_title %}Mi perfil{% endblock %}
+{% block content %}
+<section class="profile-app-head">
+  <div class="profile-avatar">{{ user.first_name|default:user.username|first|upper }}</div>
+  <div>
+    <p class="eyebrow">Cuenta personal</p>
+    <h2>{{ user.get_full_name|default:user.username }}</h2>
+    <span>Actualice solo los datos necesarios para contacto, direccion y seguridad.</span>
+  </div>
+  <a class="secondary" href="{% url 'account_password_change' %}">Cambiar contrasena</a>
+</section>
+
+<form class="profile-app-layout" method="post">
+  {% csrf_token %}
+  <section class="app-panel profile-card clean">
+    <h2>Datos de contacto</h2>
+    <label><span>Cedula / usuario</span>{{ form.national_id }}<small>Este es el usuario para ingresar al sistema.</small></label>
+    <label><span>Nombres</span>{{ form.first_name }}{% for error in form.first_name.errors %}<small class="error">{{ error }}</small>{% endfor %}</label>
+    <label><span>Apellidos</span>{{ form.last_name }}{% for error in form.last_name.errors %}<small class="error">{{ error }}</small>{% endfor %}</label>
+    <label><span>Correo</span>{{ form.email }}{% for error in form.email.errors %}<small class="error">{{ error }}</small>{% endfor %}</label>
+    <label><span>Telefono / WhatsApp</span>{{ form.phone }}{% for error in form.phone.errors %}<small class="error">{{ error }}</small>{% endfor %}</label>
+  </section>
+
+  <section class="app-panel profile-card clean">
+    <h2>Direccion</h2>
+    <label><span>Parroquia</span>{{ form.parish }}{% for error in form.parish.errors %}<small class="error">{{ error }}</small>{% endfor %}</label>
+    {% if form.community_ref %}
+      <label><span>Sitio o comunidad</span>{{ form.community_ref }}{% for error in form.community_ref.errors %}<small class="error">{{ error }}</small>{% endfor %}</label>
+      <label><span>Referencia de domicilio</span>{{ form.address_reference }}{% for error in form.address_reference.errors %}<small class="error">{{ error }}</small>{% endfor %}</label>
+    {% else %}
+      <p class="profile-note">Para personal de salud, la parroquia define la zona de cobertura o trabajo.</p>
+    {% endif %}
+  </section>
+
+  <section class="app-panel profile-card clean security-card">
+    <h2>Seguridad</h2>
+    <p>Use una contrasena personal y cambiela si recibio una clave temporal.</p>
+    <a class="secondary" href="{% url 'account_password_change' %}">Cambiar contrasena</a>
+  </section>
+
+  <div class="profile-actions sticky-actions">
+    <button class="primary" type="submit">Guardar cambios</button>
+    <a class="secondary" href="{% url 'dashboard' %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

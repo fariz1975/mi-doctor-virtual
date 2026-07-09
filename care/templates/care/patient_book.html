@@ -2,25 +2,116 @@
 {% block title %}Solicitar cita{% endblock %}
 {% block page_title %}Solicitar cita{% endblock %}
 {% block content %}
-<section class="module-header">
+<section class="patient-simple-head compact">
   <div>
     <p class="eyebrow">Agenda del paciente</p>
-    <h2>Escoger turno disponible</h2>
-    <span>Si tiene especialista asignado, puede solicitar cita directa con ese especialista. Tambien puede solicitar medicina general.</span>
+    <h2>Elija un turno libre</h2>
+    <span>Puede marcar una hora o pedir que el sistema asigne el primer medico disponible. El medico preferido solo se usa si no retrasa mucho la atencion.</span>
+  </div>
+  <a class="secondary" href="{% url 'patient_portal' %}">Volver a Mi salud</a>
+</section>
+
+<form class="calendar-filters compact" method="get">
+  <label>
+    <span>Especialidad</span>
+    <select name="specialty">
+      <option value="">Todas</option>
+      {% for specialty in specialties %}
+        <option value="{{ specialty.id }}" {% if selected_specialty == specialty.id %}selected{% endif %}>{{ specialty.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>
+    <span>Medico preferido</span>
+    <select name="doctor">
+      <option value="">El primero disponible</option>
+      {% for profile in doctor_profiles %}
+        <option value="{{ profile.user.id }}" {% if selected_doctor == profile.user.id %}selected{% endif %}>{{ profile.user.get_full_name|default:profile.user.username }} - {{ profile.specialty.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>
+    <span>Desde la fecha</span>
+    <input type="date" name="date" value="{{ calendar_start|date:'Y-m-d' }}">
+  </label>
+  <button class="primary" type="submit">Ver agenda</button>
+</form>
+
+<section class="availability-summary compact">
+  <article><strong>{{ free_count }}</strong><span>turnos libres</span></article>
+  <article><strong>{{ busy_count }}</strong><span>ocupados</span></article>
+  <article>
+    <strong>{{ available_doctors|length }}</strong>
+    <span>medicos con cupos en la fecha</span>
+  </article>
+</section>
+
+{% if available_doctors %}
+<section class="doctor-availability compact">
+  <strong>Medicos disponibles el {{ calendar_start|date:"d/m/Y" }}:</strong>
+  <div>
+    {% for profile in available_doctors %}
+      <span>{{ profile.user.get_full_name|default:profile.user.username }} - {{ profile.specialty.name }}</span>
+    {% endfor %}
   </div>
 </section>
-<form class="panel form-grid" method="post">
+{% endif %}
+
+<form class="booking-shell compact" method="post">
   {% csrf_token %}
-  {% for field in form %}
+  <input type="hidden" name="specialty" value="{{ selected_specialty|default:'' }}">
+  <input type="hidden" name="doctor" value="{{ selected_doctor|default:'' }}">
+  <input type="hidden" name="date" value="{{ calendar_start|date:'Y-m-d' }}">
+
+  <section class="calendar-board" aria-label="Agenda semanal">
+    {% for day in calendar_days %}
+      <article class="calendar-day">
+        <header>
+          <strong>{{ day.date|date:"D" }}</strong>
+          <span>{{ day.date|date:"d/m" }}</span>
+        </header>
+        <div class="calendar-events">
+          {% for event in day.events %}
+            {% if event.kind == 'free' %}
+              <label class="slot-card free">
+                <input type="radio" name="slot" value="{{ event.slot.id }}">
+                <span class="slot-time">{{ event.time|date:"H:i" }}</span>
+                <strong>Libre</strong>
+                <small>{{ event.specialty }}</small>
+                <small>{{ event.doctor }}</small>
+              </label>
+            {% else %}
+              <div class="slot-card busy">
+                <span class="slot-time">{{ event.time|date:"H:i" }}</span>
+                <strong>Ocupado</strong>
+                <small>{{ event.specialty }}</small>
+                <small>{{ event.doctor }}</small>
+              </div>
+            {% endif %}
+          {% empty %}
+            <p class="no-slots">Sin turnos</p>
+          {% endfor %}
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+
+  <aside class="booking-request app-panel">
+    <h2>Confirmar solicitud</h2>
+    <p>Para adultos mayores es mas simple usar asignacion automatica. Si marca una hora verde, puede usar ese turno exacto.</p>
+    {% for error in form.slot.errors %}<small class="error">{{ error }}</small>{% endfor %}
     <label>
-      <span>{{ field.label }}</span>
-      {{ field }}
-      {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
+      <span>Motivo de consulta</span>
+      {{ form.reason }}
+      {% for error in form.reason.errors %}<small class="error">{{ error }}</small>{% endfor %}
     </label>
-  {% endfor %}
-  <div class="form-actions">
-    <button class="primary" type="submit">Solicitar cita</button>
-    <a class="secondary" href="{% url 'patient_portal' %}">Cancelar</a>
-  </div>
+    <label>
+      <span>Sintomas o detalle</span>
+      {{ form.symptoms }}
+      {% for error in form.symptoms.errors %}<small class="error">{{ error }}</small>{% endfor %}
+    </label>
+    <button class="primary block" name="assignment_mode" value="auto" type="submit">Asignar primer turno disponible</button>
+    <button class="secondary block" name="assignment_mode" value="manual" type="submit">Usar turno marcado</button>
+  </aside>
 </form>
 {% endblock %}

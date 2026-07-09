@@ -5,7 +5,7 @@
 
   function restorePosition(widget, key) {
     try {
-      var saved = localStorage.getItem("mdv:" + key);
+      var saved = localStorage.getItem("mdv2:" + key);
       if (!saved) return;
       var pos = JSON.parse(saved);
       widget.style.left = clamp(pos.left, 10, window.innerWidth - widget.offsetWidth - 10) + "px";
@@ -19,7 +19,7 @@
 
   function savePosition(widget, key) {
     try {
-      localStorage.setItem("mdv:" + key, JSON.stringify({
+      localStorage.setItem("mdv2:" + key, JSON.stringify({
         left: widget.offsetLeft,
         top: widget.offsetTop
       }));
@@ -85,7 +85,11 @@
   function appendMessage(container, text, type) {
     var bubble = document.createElement("p");
     bubble.className = type || "bot";
-    bubble.textContent = text;
+    if (type === "user") {
+      bubble.textContent = text;
+    } else {
+      bubble.innerHTML = text;
+    }
     container.appendChild(bubble);
     container.scrollTop = container.scrollHeight;
   }
@@ -143,9 +147,18 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    var widgets = document.querySelectorAll("[data-draggable-bot]");
     document.querySelectorAll("[data-draggable-bot]").forEach(function (widget) {
       makeDraggable(widget);
       setupChat(widget);
+    });
+    document.querySelectorAll("[data-mivo-open]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var widget = widgets[0];
+        if (!widget) return;
+        var panel = widget.querySelector(".mivo-widget-panel");
+        if (panel) panel.hidden = false;
+      });
     });
   });
 })();

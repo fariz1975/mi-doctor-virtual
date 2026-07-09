@@ -17,7 +17,7 @@
 
 <section class="stat-grid">
   <article><small>Pacientes</small><strong>{{ patients_count }}</strong><span>Activos en el piloto</span></article>
-  <article><small>Doctores</small><strong>{{ doctors_count }}</strong><span>Equipo disponible</span></article>
+  <article><small>Medicos</small><strong>{{ doctors_count }}</strong><span>Equipo disponible</span></article>
   <article><small>Especialidades</small><strong>{{ specialties_count }}</strong><span>Oferta clinica</span></article>
   <article><small>Dr. Mivo</small><strong>{{ virtual_pending }}</strong><span>Casos por revisar</span></article>
   <article><small>Turnos hoy</small><strong>{{ appointments_today }}</strong><span>Agenda del dia</span></article>
@@ -25,7 +25,7 @@
   <article><small>Ordenes</small><strong>{{ orders_pending }}</strong><span>Examenes/resultados</span></article>
   <article><small>Derivaciones</small><strong>{{ referrals_pending }}</strong><span>Especialidades</span></article>
   <article><small>Recordatorios</small><strong>{{ reminders_pending }}</strong><span>WhatsApp/plataforma</span></article>
-  <article><small>IoT</small><strong>{{ devices_count }}</strong><span>Dispositivos registrados</span></article>
+  <article><small>Dispositivos</small><strong>{{ devices_count }}</strong><span>Equipos registrados</span></article>
   <article><small>Alertas</small><strong>{{ alerts|length }}</strong><span>Signos vitales</span></article>
 </section>
 
@@ -73,14 +73,14 @@
   <article class="app-panel">
     <div class="panel-head">
       <h2>Plataforma fuerte</h2>
-      <a href="{% url 'device_list' %}">IoT</a>
+      <a href="{% url 'device_list' %}">Dispositivos</a>
     </div>
     <div class="specialty-chips">
       <span>Historia clinica interna</span>
       <span>Acceso paciente</span>
       <span>Consentimiento</span>
       <span>Datos anonimizados</span>
-      <span>IoT y signos vitales</span>
+      <span>Dispositivos y signos vitales</span>
       <span>WhatsApp rural</span>
     </div>
   </article>
@@ -96,7 +96,7 @@
       {% for specialty in specialties %}
         <span>{{ specialty.name }} <strong>{{ specialty.total }}</strong></span>
       {% empty %}
-        <p class="empty">Registre especialidades para organizar los doctores.</p>
+        <p class="empty">Registre especialidades para organizar los medicos.</p>
       {% endfor %}
     </div>
   </article>

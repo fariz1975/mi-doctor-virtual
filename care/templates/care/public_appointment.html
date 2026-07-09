@@ -7,6 +7,7 @@
   <title>Solicitar cita | Mi Doctor Virtual</title>
   <link rel="stylesheet" href="{% static 'care/styles.css' %}?v=20260707-app">
   <script defer src="{% static 'care/mivo-widget.js' %}?v=20260707-app"></script>
+  <script defer src="{% static 'care/dependent-selects.js' %}?v=20260707-app"></script>
 </head>
 <body class="public-page">
   <main class="public-shell">
@@ -19,10 +20,18 @@
     </section>
     <form class="panel form-grid public-form" method="post">
       {% csrf_token %}
+      {% if messages %}
+        <div class="messages">
+          {% for message in messages %}
+            <div class="message {{ message.tags }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
       {% for field in form %}
         <label>
           <span>{{ field.label }}</span>
           {{ field }}
+          {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
           {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
         </label>
       {% endfor %}
@@ -39,6 +48,11 @@
     <div class="mivo-widget-panel" hidden data-endpoint="{% url 'mivo_widget_message' %}" data-csrf="{{ csrf_token }}">
       <header><strong>Dr. Mivo</strong><button type="button" data-mivo-close>Cerrar</button></header>
       <div class="mivo-widget-messages"><p class="bot">Puedo ayudarle a describir el motivo de consulta o identificar signos de alarma.</p></div>
+      <div class="mivo-quick-actions">
+        <button type="button" data-mivo-intent="cita">Solicitar cita</button>
+        <button type="button" data-mivo-text="Tengo una urgencia o signos de alarma">Urgencia</button>
+        <button type="button" data-mivo-intent="recordatorios">Recordatorios</button>
+      </div>
       <form data-mivo-form>
         <input name="message" placeholder="Escriba su consulta..." autocomplete="off">
         <button type="submit">Enviar</button>

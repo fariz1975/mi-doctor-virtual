@@ -2,152 +2,59 @@
 {% block title %}Mi salud{% endblock %}
 {% block page_title %}Mi salud{% endblock %}
 {% block content %}
-<section class="app-hero patient-hero">
+<section class="patient-home-hero patient-app-home">
   <div>
-    <p>PORTAL DEL PACIENTE</p>
+    <p>Bienvenido/a</p>
     <h2>{{ patient.full_name }}</h2>
-    <span>Historia clinica {{ patient.clinical_record_number }}. Aqui puede revisar sus turnos, signos vitales, consentimientos y abrir Dr. Mivo.</span>
+    <span>Historia clinica: {{ patient.clinical_record_number }}</span>
   </div>
-  <div class="hero-bot">
-    <a href="{% url 'patient_book_appointment' %}">Solicitar cita</a>
-    <button class="secondary" type="button" data-mivo-open>Hablar con Dr. Mivo</button>
-  </div>
+  <button class="secondary" type="button" data-mivo-open>Hablar con Dr. Mivo</button>
 </section>
 
-<section class="stat-grid">
-  <article><small>Proximos turnos</small><strong>{{ appointments|length }}</strong><span>Agenda personal</span></article>
-  <article><small>Signos vitales</small><strong>{{ vitals|length }}</strong><span>Ultimos registros</span></article>
-  <article><small>Consentimientos</small><strong>{{ consents|length }}</strong><span>Privacidad y telemedicina</span></article>
-  <article><small>Documentos</small><strong>{{ documents_count }}</strong><span>Recetas y ordenes</span></article>
+<section class="patient-action-grid simple-app-actions">
+  <a href="{% url 'patient_book_appointment' %}">
+    <strong>Solicitar cita</strong>
+    <span>Turno mas cercano</span>
+  </a>
+  <a href="{% url 'patient_history' %}">
+    <strong>Historia clinica</strong>
+    <span>Ficha y kardex</span>
+  </a>
+  <a href="{% url 'patient_documents' %}">
+    <strong>Recetas y ordenes</strong>
+    <span>PDF e historial</span>
+  </a>
+  <a href="{% url 'patient_attachments' %}">
+    <strong>Resultados y archivos</strong>
+    <span>Enviar PDF o fotografias</span>
+  </a>
 </section>
 
-<section class="grid two">
-  <article class="panel">
-    <div class="panel-head">
-      <h2>Mis turnos pendientes</h2>
-      <a href="{% url 'patient_book_appointment' %}">Ver agenda</a>
-    </div>
-    <div class="list">
-      {% for appointment in appointments %}
-        <div class="row">
-          <span><strong>{{ appointment.scheduled_for|date:"d/m/Y H:i" }}</strong><small>{{ appointment.reason }} - {{ appointment.get_readiness_status_display }}</small></span>
-          <span class="tag">{{ appointment.get_status_display }}</span>
-        </div>
-      {% empty %}
-        <p class="empty">No tiene turnos registrados.</p>
-      {% endfor %}
-    </div>
-  </article>
-
-  <article class="panel">
-    <h2>Mis signos vitales</h2>
-    <div class="list">
-      {% for vital in vitals %}
-        <div class="row {% if vital.is_alert %}alert{% endif %}">
-          <span><strong>{{ vital.created_at|date:"d/m/Y H:i" }}</strong><small>PA {{ vital.systolic|default:"-" }}/{{ vital.diastolic|default:"-" }} - SpO2 {{ vital.oxygen_saturation|default:"-" }}</small></span>
-          <span class="tag">{{ vital.get_source_display }}</span>
-        </div>
-      {% empty %}
-        <p class="empty">No tiene signos vitales registrados.</p>
-      {% endfor %}
-    </div>
-  </article>
-</section>
-
-<section class="grid two">
-  <article class="panel">
-    <h2>Citas pasadas</h2>
-    <div class="list">
-      {% for appointment in past_appointments %}
-        <div class="row">
-          <span><strong>{{ appointment.scheduled_for|date:"d/m/Y H:i" }}</strong><small>{{ appointment.reason }} - {{ appointment.specialty.name|default:"Medicina general" }}</small></span>
-          <span class="tag">{{ appointment.get_status_display }}</span>
-        </div>
-      {% empty %}
-        <p class="empty">Aun no tiene citas pasadas registradas.</p>
-      {% endfor %}
-    </div>
-  </article>
-
-  <article class="panel">
-    <h2>Mi cuenta</h2>
-    <p class="lead">Puede actualizar correo, telefono y contrasena para proteger sus datos personales.</p>
-    <div class="form-actions">
-      <a class="secondary" href="{% url 'account_settings' %}">Editar datos</a>
-      <a class="secondary" href="{% url 'account_password_change' %}">Cambiar contrasena</a>
-    </div>
-  </article>
-</section>
-
-<section class="grid two">
-  <article class="panel">
-    <h2>Privacidad y consentimiento</h2>
-    <p class="lead">Puede revisar si acepto telemedicina, uso de WhatsApp, apoyo con IA y tratamiento de datos personales.</p>
-    <div class="list">
-      {% for consent in consents %}
-        <div class="row">
-          <span><strong>{{ consent.channel }}</strong><small>{{ consent.accepted_at|date:"d/m/Y H:i" }}</small></span>
-          <span class="tag">{{ consent.accepted|yesno:"Aceptado,No aceptado" }}</span>
-        </div>
-      {% empty %}
-        <p class="empty">No hay consentimientos registrados.</p>
-      {% endfor %}
-    </div>
-  </article>
-
-  <article class="panel">
-    <h2>Canales de atencion</h2>
-    <div class="specialty-chips">
-      <span>WhatsApp</span>
-      <span>Plataforma web</span>
-      <span>Dr. Mivo</span>
-      <span>Teleconsulta</span>
-      <span>IoT</span>
-    </div>
-  </article>
-</section>
-
-<section class="grid two">
-  <article class="panel">
-    <h2>Recetas y ordenes</h2>
-    <div class="list">
-      {% for prescription in prescriptions %}
-        <div class="row">
-          <span><strong>{{ prescription.code }}</strong><small>Receta medica</small></span>
-          <a href="{% url 'prescription_pdf' prescription.pk %}">PDF</a>
-        </div>
-      {% endfor %}
-      {% for order in exam_orders %}
-        <div class="row">
-          <span><strong>{{ order.code }}</strong><small>Orden de examenes - {{ order.get_status_display }}</small></span>
-          <a href="{% url 'exam_order_pdf' order.pk %}">PDF</a>
-        </div>
-      {% endfor %}
-      {% if not prescriptions and not exam_orders %}
-        <p class="empty">No hay documentos clinicos disponibles.</p>
+<section class="patient-home-grid">
+  <article class="patient-focus-card next">
+    <h2>Proxima cita</h2>
+    {% for appointment in appointments %}
+      {% if forloop.first %}
+        <strong>{{ appointment.scheduled_for|date:"d/m/Y H:i" }}</strong>
+        <p>{{ appointment.reason }}</p>
+        <span>{{ appointment.specialty.name|default:"Medicina general" }} - {{ appointment.get_status_display }}</span>
       {% endif %}
-    </div>
+    {% empty %}
+      <p>No tiene citas pendientes.</p>
+      <a class="primary" href="{% url 'patient_book_appointment' %}">Solicitar una cita</a>
+    {% endfor %}
   </article>
 
-  <article class="panel">
-    <h2>Derivaciones y recordatorios</h2>
-    <div class="list">
-      {% for referral in referrals %}
-        <div class="row">
-          <span><strong>{{ referral.to_specialty.name }}</strong><small>{{ referral.get_status_display }}</small></span>
-          <span class="tag">{{ referral.get_priority_display }}</span>
-        </div>
-      {% endfor %}
-      {% for reminder in reminders %}
-        <div class="row">
-          <span><strong>{{ reminder.remind_at|date:"d/m/Y H:i" }}</strong><small>{{ reminder.message|truncatechars:80 }}</small></span>
-          <span class="tag">{{ reminder.channel }}</span>
-        </div>
-      {% endfor %}
-      {% if not referrals and not reminders %}
-        <p class="empty">No hay derivaciones ni recordatorios.</p>
-      {% endif %}
-    </div>
+  <article class="patient-focus-card reminders">
+    <h2>Recordatorios</h2>
+    {% for reminder in reminders %}
+      <div class="simple-line">
+        <strong>{{ reminder.remind_at|date:"d/m H:i" }}</strong>
+        <span>{{ reminder.message|truncatechars:92 }}</span>
+      </div>
+    {% empty %}
+      <p>No tiene recordatorios pendientes.</p>
+    {% endfor %}
   </article>
 </section>
 {% endblock %}

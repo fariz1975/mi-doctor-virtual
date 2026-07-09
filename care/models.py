@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -117,6 +119,7 @@ class Patient(TimeStampedModel):
     national_id = models.CharField('cedula o identificacion', max_length=20, unique=True)
     birth_date = models.DateField(null=True, blank=True)
     phone = models.CharField(max_length=30)
+    email = models.EmailField(blank=True)
     whatsapp_enabled = models.BooleanField(default=True)
     parish = models.ForeignKey(Parish, on_delete=models.PROTECT, related_name='patients')
     community_ref = models.ForeignKey(Community, on_delete=models.SET_NULL, null=True, blank=True, related_name='patients')
@@ -169,15 +172,54 @@ class Patient(TimeStampedModel):
         if not self.clinical_record_number:
             year = timezone.localdate().year
             prefix = f'MDV-{self.parish.canton.upper()[:5]}-{year}'
-            last = Patient.objects.filter(clinical_record_number__startswith=prefix).order_by('-id').first()
             next_number = 1
-            if last and last.clinical_record_number:
+            existing_numbers = Patient.objects.filter(
+                clinical_record_number__startswith=prefix,
+            ).values_list('clinical_record_number', flat=True)
+            for clinical_record_number in existing_numbers:
                 try:
-                    next_number = int(last.clinical_record_number.rsplit('-', 1)[1]) + 1
+                    next_number = max(next_number, int(clinical_record_number.rsplit('-', 1)[1]) + 1)
                 except (IndexError, ValueError):
-                    next_number = Patient.objects.count() + 1
+                    continue
             self.clinical_record_number = f'{prefix}-{next_number:06d}'
+            while Patient.objects.filter(clinical_record_number=self.clinical_record_number).exists():
+                next_number += 1
+                self.clinical_record_number = f'{prefix}-{next_number:06d}'
         super().save(*args, **kwargs)
+
+
+class PatientCondition(TimeStampedModel):
+    class ConditionType(models.TextChoices):
+        DIABETES = 'diabetes', 'Diabetes'
+        HYPERTENSION = 'hipertension', 'Hipertension'
+        HEART_DISEASE = 'cardiopatia', 'Cardiopatia'
+        ASTHMA = 'asma_epoc', 'Asma / EPOC'
+        KIDNEY_DISEASE = 'renal', 'Enfermedad renal'
+        ALLERGY = 'alergia', 'Alergia importante'
+        DISABILITY = 'discapacidad', 'Discapacidad'
+        OTHER = 'otra', 'Otra'
+
+    class Status(models.TextChoices):
+        ACTIVE = 'activa', 'Activa'
+        CONTROLLED = 'controlada', 'Controlada'
+        RESOLVED = 'resuelta', 'Resuelta'
+        OBSERVATION = 'observacion', 'En observacion'
+
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='conditions')
+    condition_type = models.CharField(max_length=24, choices=ConditionType.choices)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
+    notes = models.CharField(max_length=220, blank=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    recorded_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['condition_type']
+        unique_together = [('patient', 'condition_type')]
+        verbose_name = 'enfermedad preexistente'
+        verbose_name_plural = 'enfermedades preexistentes'
+
+    def __str__(self):
+        return f'{self.patient.full_name} - {self.get_condition_type_display()}'
 
 
 class Consent(TimeStampedModel):
@@ -260,6 +302,31 @@ class AppointmentSlot(TimeStampedModel):
 
     def __str__(self):
         return f'{self.specialty.name} - {self.doctor.get_full_name() or self.doctor.username} - {self.starts_at:%Y-%m-%d %H:%M}'
+
+
+class DoctorAssignmentAlert(TimeStampedModel):
+    class Status(models.TextChoices):
+        PENDING = 'pendiente', 'Pendiente'
+        ACCEPTED = 'aceptada', 'Aceptada'
+        ESCALATED = 'escalada', 'Escalada'
+        EXPIRED = 'vencida', 'Vencida'
+
+    appointment = models.ForeignKey(Appointment, on_delete=models.CASCADE, related_name='doctor_alerts')
+    doctor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='doctor_assignment_alerts')
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    expires_at = models.DateTimeField()
+    responded_at = models.DateTimeField(null=True, blank=True)
+    message = models.CharField(max_length=240, blank=True)
+    notes = models.CharField(max_length=240, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'alerta de asignacion medica'
+        verbose_name_plural = 'alertas de asignacion medica'
+
+    def __str__(self):
+        doctor_name = self.doctor.get_full_name() or self.doctor.username
+        return f'{doctor_name} - {self.appointment.patient.full_name} - {self.get_status_display()}'
 
 
 class PublicAppointmentRequest(TimeStampedModel):
@@ -350,15 +417,15 @@ class MedicalDevice(TimeStampedModel):
     device_type = models.CharField(max_length=24, choices=DeviceType.choices)
     name = models.CharField(max_length=120)
     external_id = models.CharField(max_length=80, unique=True)
-    connection_method = models.CharField(max_length=60, default='Manual/API')
+    connection_method = models.CharField(max_length=60, default='Manual o integracion')
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
     last_seen_at = models.DateTimeField(null=True, blank=True)
     notes = models.CharField(max_length=200, blank=True)
 
     class Meta:
         ordering = ['parish__name', 'device_type', 'name']
-        verbose_name = 'dispositivo medico IoT'
-        verbose_name_plural = 'dispositivos medicos IoT'
+        verbose_name = 'dispositivo medico conectado'
+        verbose_name_plural = 'dispositivos medicos conectados'
 
     def __str__(self):
         return f'{self.name} ({self.get_device_type_display()})'
@@ -512,20 +579,71 @@ class Referral(TimeStampedModel):
         return f'{self.patient.full_name} -> {self.to_specialty.name}'
 
 
+def clinical_attachment_upload_path(instance, filename):
+    extension = filename.rsplit('.', 1)[-1].lower() if '.' in filename else 'bin'
+    return f'clinical_attachments/{timezone.localdate():%Y/%m}/{uuid.uuid4().hex}.{extension}'
+
+
 class ClinicalAttachment(TimeStampedModel):
     class AttachmentType(models.TextChoices):
         PHOTO = 'foto', 'Foto clinica'
-        LAB_RESULT = 'resultado', 'Resultado de examen'
+        LAB_RESULT = 'resultado_laboratorio', 'Resultado de laboratorio'
+        DIAGNOSTIC_IMAGE = 'imagen_diagnostica', 'Imagen diagnostica'
         DOCUMENT = 'documento', 'Documento'
         OTHER = 'otro', 'Otro'
 
+    class SourceChannel(models.TextChoices):
+        PLATFORM = 'plataforma', 'Plataforma'
+        WHATSAPP = 'whatsapp', 'WhatsApp'
+        STAFF = 'personal_salud', 'Personal de salud'
+
+    class Status(models.TextChoices):
+        RECEIVED = 'recibido', 'Recibido'
+        VALIDATING = 'validando', 'Validando archivo'
+        READY = 'listo_revision', 'Listo para revision medica'
+        REVIEWED = 'revisado', 'Revisado'
+        REUPLOAD = 'volver_subir', 'Debe volver a subirlo'
+        PRIORITY = 'atencion_prioritaria', 'Requiere atencion prioritaria'
+
+    class Priority(models.TextChoices):
+        NORMAL = 'normal', 'Normal'
+        HIGH = 'alta', 'Alta'
+        URGENT = 'urgente', 'Urgente'
+
+    class ClinicalAction(models.TextChoices):
+        PENDING = 'pendiente', 'Pendiente de decision'
+        NO_FINDINGS = 'sin_novedad', 'Sin novedad relevante'
+        FOLLOW_UP = 'seguimiento', 'Requiere seguimiento'
+        NEW_APPOINTMENT = 'nueva_cita', 'Programar nueva cita'
+        IN_PERSON = 'presencial', 'Valoracion presencial'
+        URGENT = 'urgente', 'Atencion urgente'
+        REPEAT = 'repetir_archivo', 'Solicitar archivo nuevamente'
+
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='attachments')
     appointment = models.ForeignKey(Appointment, on_delete=models.SET_NULL, null=True, blank=True, related_name='attachments')
+    exam_order = models.ForeignKey(ExamOrder, on_delete=models.SET_NULL, null=True, blank=True, related_name='result_attachments')
     uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
-    attachment_type = models.CharField(max_length=20, choices=AttachmentType.choices, default=AttachmentType.PHOTO)
-    source_channel = models.CharField(max_length=40, default='WhatsApp')
-    file = models.FileField(upload_to='clinical_attachments/%Y/%m/')
+    attachment_type = models.CharField(max_length=24, choices=AttachmentType.choices, default=AttachmentType.PHOTO)
+    source_channel = models.CharField(max_length=40, choices=SourceChannel.choices, default=SourceChannel.PLATFORM)
+    file = models.FileField(upload_to=clinical_attachment_upload_path)
+    original_filename = models.CharField(max_length=220, blank=True)
+    mime_type = models.CharField(max_length=100, blank=True)
+    file_size = models.PositiveBigIntegerField(default=0)
     description = models.CharField(max_length=220, blank=True)
+    patient_note = models.TextField(blank=True)
+    consent_confirmed = models.BooleanField(default=False)
+    status = models.CharField(max_length=28, choices=Status.choices, default=Status.RECEIVED)
+    priority = models.CharField(max_length=12, choices=Priority.choices, default=Priority.NORMAL)
+    clinical_action = models.CharField(max_length=24, choices=ClinicalAction.choices, default=ClinicalAction.PENDING)
+    review_notes = models.TextField(blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_clinical_attachments',
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
     requires_review = models.BooleanField(default=True)
     reviewed = models.BooleanField(default=False)
 
@@ -533,9 +651,18 @@ class ClinicalAttachment(TimeStampedModel):
         ordering = ['-created_at']
         verbose_name = 'archivo clinico'
         verbose_name_plural = 'archivos clinicos'
+        indexes = [
+            models.Index(fields=['status', 'priority']),
+            models.Index(fields=['patient', '-created_at']),
+        ]
 
     def __str__(self):
         return f'{self.get_attachment_type_display()} - {self.patient.full_name}'
+
+    def save(self, *args, **kwargs):
+        self.reviewed = self.status in {self.Status.REVIEWED, self.Status.PRIORITY}
+        self.requires_review = self.status not in {self.Status.REVIEWED, self.Status.REUPLOAD}
+        super().save(*args, **kwargs)
 
 
 class CareReminder(TimeStampedModel):
@@ -625,6 +752,32 @@ class VirtualDoctorMessage(models.Model):
 
     def __str__(self):
         return f'{self.get_sender_display()} - {self.created_at:%H:%M}'
+
+
+class WhatsAppMessage(TimeStampedModel):
+    class Status(models.TextChoices):
+        PREPARED = 'preparado', 'Preparado para envio manual'
+        SENT = 'enviado', 'Enviado'
+        FAILED = 'fallido', 'Fallido'
+
+    patient = models.ForeignKey(Patient, on_delete=models.SET_NULL, null=True, blank=True, related_name='whatsapp_messages')
+    recipient_phone = models.CharField(max_length=30)
+    recipient_name = models.CharField(max_length=120, blank=True)
+    message = models.TextField()
+    provider = models.CharField(max_length=40, default='WhatsApp Web')
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PREPARED)
+    external_id = models.CharField(max_length=220, blank=True)
+    error = models.CharField(max_length=240, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'mensaje WhatsApp'
+        verbose_name_plural = 'mensajes WhatsApp'
+
+    def __str__(self):
+        return f'{self.recipient_name or self.recipient_phone} - {self.get_status_display()}'
 
 
 class AuditLog(models.Model):
