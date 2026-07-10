@@ -110,8 +110,16 @@
       {{ form.symptoms }}
       {% for error in form.symptoms.errors %}<small class="error">{{ error }}</small>{% endfor %}
     </label>
-    <button class="primary block" name="assignment_mode" value="auto" type="submit">Asignar primer turno disponible</button>
-    <button class="secondary block" name="assignment_mode" value="manual" type="submit">Usar turno marcado</button>
+    <label>
+      <span>Como desea ser atendido</span>
+      {{ form.contact_method }}
+      {% for error in form.contact_method.errors %}<small class="error">{{ error }}</small>{% endfor %}
+    </label>
+    <div class="booking-actions">
+      <button class="primary block" name="assignment_mode" value="manual" type="submit">Reservar turno marcado</button>
+      <button class="secondary block" name="assignment_mode" value="auto" type="submit">Asignar primer turno disponible</button>
+    </div>
+    <small class="booking-help">Si no marca una hora verde, use la asignacion automatica.</small>
   </aside>
 </form>
 {% endblock %}

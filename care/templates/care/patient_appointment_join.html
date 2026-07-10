@@ -1,0 +1,62 @@
+{% extends 'care/base.html' %}
+{% block title %}Conectarse a la cita{% endblock %}
+{% block page_title %}Conectarse a la cita{% endblock %}
+{% block content %}
+<section class="patient-simple-head compact">
+  <div>
+    <p class="eyebrow">Teleconsulta</p>
+    <h2>Conectarse a la cita</h2>
+    <span>{{ appointment.scheduled_for|date:"d/m/Y H:i" }} - {{ appointment.specialty.name|default:"Medicina general" }}</span>
+  </div>
+  <a class="secondary" href="{% url 'patient_portal' %}">Volver a Mi salud</a>
+</section>
+
+<section class="connect-room">
+  <article class="connect-main app-panel">
+    <span class="connect-status">{{ appointment.get_status_display }}</span>
+    <h2>{{ appointment.channel }}</h2>
+    <p>{{ appointment.reason }}</p>
+    <dl class="appointment-meta">
+      <div><dt>Medico</dt><dd>{{ appointment.doctor.get_full_name|default:appointment.doctor.username }}</dd></div>
+      <div><dt>Fecha y hora</dt><dd>{{ appointment.scheduled_for|date:"d/m/Y H:i" }}</dd></div>
+      <div><dt>Preparacion</dt><dd>{{ appointment.get_readiness_status_display }}</dd></div>
+    </dl>
+
+    {% if appointment.channel == 'Videollamada desde la app' %}
+      <div class="virtual-room-box">
+        <strong>Sala de espera virtual</strong>
+        <p>Permanezca en esta pantalla a la hora indicada. El personal de salud puede confirmar la atencion y compartir un enlace de videollamada si corresponde.</p>
+        <button class="primary" type="button" data-mivo-open>Hablar con Dr. Mivo mientras espera</button>
+      </div>
+    {% elif appointment.channel == 'Videollamada por WhatsApp' %}
+      <div class="virtual-room-box">
+        <strong>Videollamada por WhatsApp</strong>
+        <p>Use WhatsApp para coordinar la llamada con el medico. Mantenga el telefono con internet y bateria.</p>
+        {% if whatsapp_url %}<a class="primary" target="_blank" rel="noopener" href="{{ whatsapp_url }}">Abrir WhatsApp</a>{% endif %}
+      </div>
+    {% elif appointment.channel == 'Mensaje por WhatsApp' %}
+      <div class="virtual-room-box">
+        <strong>Atencion por mensajes</strong>
+        <p>Puede enviar sus sintomas, fotos o resultados por WhatsApp. El diagnostico e indicaciones los confirma el medico.</p>
+        {% if whatsapp_url %}<a class="primary" target="_blank" rel="noopener" href="{{ whatsapp_url }}">Enviar mensaje</a>{% endif %}
+      </div>
+    {% else %}
+      <div class="virtual-room-box">
+        <strong>Llamada telefonica</strong>
+        <p>El personal de salud llamara al numero registrado. Si necesita actualizar su telefono, entre a Mi perfil.</p>
+        {% if doctor_phone %}<a class="secondary" href="tel:{{ doctor_phone }}">Llamar al medico</a>{% endif %}
+      </div>
+    {% endif %}
+  </article>
+
+  <aside class="connect-side app-panel">
+    <h2>Antes de conectarse</h2>
+    <ul class="plain-list">
+      <li>Tenga a mano cedula, recetas y examenes.</li>
+      <li>Busque un lugar con buena senal.</li>
+      <li>Prepare sus signos vitales si los tiene.</li>
+      <li>Si tiene dolor de pecho, falta de aire, desmayo o sangrado abundante, acuda al centro de salud.</li>
+    </ul>
+  </aside>
+</section>
+{% endblock %}

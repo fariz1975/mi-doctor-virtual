@@ -1,9 +1,11 @@
 import secrets
 import string
+from datetime import timedelta
 
 from django import forms
 from django.contrib.auth import get_user_model
 from django.utils import timezone
+from django.utils.dateparse import parse_date as parse_iso_date
 
 from .models import (
     Appointment,
@@ -319,10 +321,18 @@ class AppointmentSlotForm(forms.ModelForm):
 
 
 class PatientAppointmentBookingForm(forms.Form):
+    CONTACT_METHOD_CHOICES = [
+        ('videollamada_app', 'Videollamada desde la app'),
+        ('whatsapp_video', 'Videollamada por WhatsApp'),
+        ('whatsapp_mensaje', 'Mensaje por WhatsApp'),
+        ('llamada_telefonica', 'Llamada telefonica'),
+    ]
+
     specialty = forms.ModelChoiceField(label='Especialidad', queryset=Specialty.objects.filter(active=True), required=False)
     doctor = forms.ModelChoiceField(label='Medico preferido', queryset=get_user_model().objects.none(), required=False)
     date = forms.DateField(label='Fecha preferida', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
     slot = forms.ModelChoiceField(label='Turno disponible', queryset=AppointmentSlot.objects.none(), required=False, widget=forms.HiddenInput)
+    contact_method = forms.ChoiceField(label='Medio de atencion', choices=CONTACT_METHOD_CHOICES, initial='videollamada_app')
     reason = forms.CharField(label='Motivo de consulta', max_length=220)
     symptoms = forms.CharField(label='Sintomas o detalle', required=False, widget=forms.Textarea(attrs={'rows': 3}))
 
@@ -345,9 +355,20 @@ class PatientAppointmentBookingForm(forms.Form):
         if doctor:
             queryset = queryset.filter(doctor_id=doctor)
         if date:
-            queryset = queryset.filter(starts_at__date=date)
+            selected_date = parse_iso_date(date)
+            if selected_date:
+                queryset = queryset.filter(
+                    starts_at__date__gte=selected_date,
+                    starts_at__date__lte=selected_date + timedelta(days=6),
+                )
         self.fields['slot'].queryset = queryset.order_by('starts_at')
         self.fields['slot'].label_from_instance = lambda slot: f'{slot.specialty.name} - {slot.doctor.get_full_name() or slot.doctor.username} - {slot.starts_at:%d/%m/%Y %H:%M}'
+
+    def contact_channel_label(self):
+        return dict(self.CONTACT_METHOD_CHOICES).get(
+            self.cleaned_data.get('contact_method'),
+            'Videollamada desde la app',
+        )
 
 
 class PublicAppointmentRequestForm(forms.ModelForm):

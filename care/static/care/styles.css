@@ -1263,6 +1263,85 @@ body {
   }
 }
 
+/* Patient teleconsultation room */
+.connect-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, .6fr);
+  gap: 18px;
+}
+
+.connect-main h2 {
+  margin-top: 8px;
+}
+
+.connect-status {
+  display: inline-flex;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #eaf7f9;
+  color: #0f6278;
+  font-weight: 850;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.appointment-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.appointment-meta div {
+  padding: 12px;
+  border-radius: 12px;
+  background: #f7fafc;
+}
+
+.appointment-meta dt {
+  color: #667085;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.appointment-meta dd {
+  margin: 5px 0 0;
+  color: #10233f;
+  font-weight: 800;
+}
+
+.virtual-room-box {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #eaf7f9, #fff);
+  border: 1px solid #cfe0ed;
+}
+
+.virtual-room-box strong {
+  color: #10233f;
+  font-size: 20px;
+}
+
+.virtual-room-box p {
+  margin: 0;
+  color: #51677c;
+}
+
+.connect-side .plain-list {
+  margin-top: 12px;
+}
+
+@media (max-width: 900px) {
+  .connect-room,
+  .appointment-meta {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* App shell redesign */
 .app-page {
   background: #eef3f8;
@@ -3786,7 +3865,8 @@ body::-webkit-scrollbar,
 }
 
 .booking-request input,
-.booking-request textarea {
+.booking-request textarea,
+.booking-request select {
   min-height: 42px;
   font-size: 14px;
 }
@@ -3797,6 +3877,31 @@ body::-webkit-scrollbar,
 
 .booking-request .block {
   margin-top: 6px;
+}
+
+.booking-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.booking-help {
+  display: block;
+  color: #667085;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.slot-card.free:has(input:checked)::after {
+  content: "Turno marcado";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px 7px;
+  border-radius: 999px;
+  background: #147d6f;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
 }
 
 .mivo-widget-panel {

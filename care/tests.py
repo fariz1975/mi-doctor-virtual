@@ -11,12 +11,15 @@ from django.utils import timezone
 
 from .models import (
     Appointment,
+    AppointmentSlot,
     AIKnowledgeBase,
     ClinicalAttachment,
     Consent,
+    DoctorProfile,
     ExamOrder,
     Parish,
     Patient,
+    Specialty,
     UserProfile,
 )
 from .virtual_doctor import build_response, sanitize_for_ai, triage_payload
@@ -217,6 +220,101 @@ class ClinicalAttachmentFlowTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.content, b'12345')
+
+
+@override_settings(ALLOWED_HOSTS=['testserver'])
+class PatientBookingFlowTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.parish = Parish.objects.create(name='Canuto', canton='Chone')
+        self.specialty = Specialty.objects.create(name='Medicina general')
+        self.doctor = User.objects.create_user(
+            'doctor-booking',
+            password='test-pass',
+            first_name='Medico',
+            last_name='Rural',
+        )
+        UserProfile.objects.create(user=self.doctor, role=UserProfile.Role.DOCTOR, phone='0991112222')
+        DoctorProfile.objects.create(user=self.doctor, specialty=self.specialty, phone='0991112222')
+        self.patient_user = User.objects.create_user('1300000101', password='test-pass')
+        UserProfile.objects.create(user=self.patient_user, role=UserProfile.Role.PATIENT)
+        self.patient = Patient.objects.create(
+            user=self.patient_user,
+            first_name='Paciente',
+            last_name='Agenda',
+            national_id='1300000101',
+            phone='0990000101',
+            parish=self.parish,
+        )
+
+    def create_slot(self, days=1):
+        return AppointmentSlot.objects.create(
+            specialty=self.specialty,
+            doctor=self.doctor,
+            starts_at=timezone.now() + timedelta(days=days),
+            duration_minutes=30,
+        )
+
+    def test_patient_can_reserve_marked_slot_visible_in_week(self):
+        slot = self.create_slot(days=1)
+        self.client.force_login(self.patient_user)
+        response = self.client.post(
+            reverse('patient_book_appointment'),
+            {
+                'specialty': self.specialty.pk,
+                'doctor': '',
+                'date': timezone.localdate().strftime('%Y-%m-%d'),
+                'slot': slot.pk,
+                'contact_method': 'videollamada_app',
+                'reason': 'Control de presion',
+                'symptoms': 'Presion 130/80',
+                'assignment_mode': 'manual',
+            },
+        )
+        self.assertRedirects(response, reverse('patient_portal'))
+        appointment = Appointment.objects.get(patient=self.patient)
+        slot.refresh_from_db()
+        self.assertEqual(appointment.scheduled_for, slot.starts_at)
+        self.assertEqual(appointment.channel, 'Videollamada desde la app')
+        self.assertIn('/mi-salud/citas/', appointment.video_url)
+        self.assertEqual(slot.status, AppointmentSlot.Status.RESERVED)
+
+    def test_patient_auto_assignment_uses_selected_contact_method(self):
+        slot = self.create_slot(days=2)
+        self.client.force_login(self.patient_user)
+        response = self.client.post(
+            reverse('patient_book_appointment'),
+            {
+                'specialty': self.specialty.pk,
+                'doctor': '',
+                'date': timezone.localdate().strftime('%Y-%m-%d'),
+                'contact_method': 'whatsapp_video',
+                'reason': 'Seguimiento',
+                'symptoms': 'Dolor leve desde ayer',
+                'assignment_mode': 'auto',
+            },
+        )
+        self.assertRedirects(response, reverse('patient_portal'))
+        appointment = Appointment.objects.get(patient=self.patient)
+        self.assertEqual(appointment.scheduled_for, slot.starts_at)
+        self.assertEqual(appointment.channel, 'Videollamada por WhatsApp')
+        self.assertIn('WhatsApp', appointment.connectivity_notes)
+
+    def test_patient_can_open_connection_room(self):
+        slot = self.create_slot(days=1)
+        appointment = Appointment.objects.create(
+            patient=self.patient,
+            scheduled_for=slot.starts_at,
+            reason='Teleconsulta',
+            doctor=self.doctor,
+            specialty=self.specialty,
+            channel='Mensaje por WhatsApp',
+        )
+        self.client.force_login(self.patient_user)
+        response = self.client.get(reverse('patient_appointment_join', args=[appointment.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Conectarse a la cita')
+        self.assertContains(response, 'Mensaje por WhatsApp')
 
 
 @override_settings(ALLOWED_HOSTS=['testserver'], AI_ENABLED=False, OPENAI_API_KEY='sk-test-secret')

@@ -12,7 +12,7 @@
 </section>
 <section class="app-panel">
   <table class="app-table">
-    <thead><tr><th>Fecha</th><th>Paciente</th><th>Especialidad</th><th>Medico</th><th>Estado</th><th>Preparacion</th><th>Acciones</th></tr></thead>
+    <thead><tr><th>Fecha</th><th>Paciente</th><th>Especialidad</th><th>Medico</th><th>Medio</th><th>Estado</th><th>Preparacion</th><th>Acciones</th></tr></thead>
     <tbody>
       {% for appointment in appointments %}
         <tr>
@@ -20,12 +20,13 @@
           <td>{{ appointment.patient.full_name }}</td>
           <td>{{ appointment.specialty.name|default:"-" }}</td>
           <td>{{ appointment.doctor.get_full_name|default:appointment.doctor.username }}</td>
+          <td>{{ appointment.channel|default:"-" }}</td>
           <td><span class="status-pill">{{ appointment.get_status_display }}</span></td>
           <td>{{ appointment.get_readiness_status_display }}</td>
-          <td><a href="{% url 'appointment_update' appointment.pk %}">Editar</a> | <a href="{% url 'appointment_delete' appointment.pk %}">Eliminar</a></td>
+          <td><a href="{% url 'appointment_update' appointment.pk %}">Editar</a> | <a href="{% url 'patient_appointment_join' appointment.pk %}">Sala</a> | <a href="{% url 'appointment_delete' appointment.pk %}">Eliminar</a></td>
         </tr>
       {% empty %}
-        <tr><td colspan="7">No hay citas registradas.</td></tr>
+        <tr><td colspan="8">No hay citas registradas.</td></tr>
       {% endfor %}
     </tbody>
   </table>

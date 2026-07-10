@@ -13,6 +13,7 @@ urlpatterns = [
     path('mi-salud/documentos/', views.patient_documents, name='patient_documents'),
     path('mi-salud/archivos/', views.patient_attachments, name='patient_attachments'),
     path('mi-salud/solicitar-cita/', views.patient_book_appointment, name='patient_book_appointment'),
+    path('mi-salud/citas/<int:pk>/conectar/', views.patient_appointment_join, name='patient_appointment_join'),
     path('alertas-medicas/<int:pk>/aceptar/', views.doctor_alert_accept, name='doctor_alert_accept'),
     path('pacientes/nuevo/', views.patient_create, name='patient_create'),
     path('pacientes/acceso/', views.patient_access_create, name='patient_access_create'),

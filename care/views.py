@@ -736,6 +736,25 @@ def create_appointment_from_slot(request, patient, slot, reason, symptoms='', pr
     return appointment
 
 
+def configure_appointment_connection(request, appointment, contact_method):
+    contact_labels = dict(PatientAppointmentBookingForm.CONTACT_METHOD_CHOICES)
+    appointment.channel = contact_labels.get(contact_method, 'Videollamada desde la app')
+    appointment.video_url = request.build_absolute_uri(
+        reverse('patient_appointment_join', args=[appointment.pk])
+    )
+    if contact_method == 'videollamada_app':
+        appointment.connectivity_notes = 'El paciente se conectara desde la sala de la app.'
+    elif contact_method == 'whatsapp_video':
+        appointment.connectivity_notes = 'El medico debe iniciar o coordinar videollamada por WhatsApp.'
+    elif contact_method == 'whatsapp_mensaje':
+        appointment.connectivity_notes = 'Atencion por mensajes de WhatsApp y seguimiento asincronico.'
+    elif contact_method == 'llamada_telefonica':
+        appointment.connectivity_notes = 'Atencion por llamada telefonica al numero registrado del paciente.'
+    else:
+        appointment.connectivity_notes = 'Medio de atencion definido por el paciente.'
+    appointment.save(update_fields=['channel', 'video_url', 'connectivity_notes', 'updated_at'])
+
+
 AI_CONSENT_TEXT = (
     'Acepto usar Dr. Mivo como asistente virtual de orientacion y preconsulta. '
     'Entiendo que no reemplaza al medico, no diagnostica y no receta medicamentos.'
@@ -1739,6 +1758,8 @@ def patient_book_appointment(request):
         symptoms = form.cleaned_data.get('symptoms', '')
         priority = risk_to_priority(f'{reason} {symptoms}')
         assignment_mode = request.POST.get('assignment_mode', 'manual')
+        contact_method = form.cleaned_data.get('contact_method', 'videollamada_app')
+        contact_channel = form.contact_channel_label()
 
         try:
             with transaction.atomic():
@@ -1763,8 +1784,9 @@ def patient_book_appointment(request):
                     reason,
                     symptoms,
                     priority=priority,
-                    channel='Dr. Mivo' if assignment_mode == 'auto' else 'Plataforma paciente',
+                    channel=contact_channel,
                 )
+                configure_appointment_connection(request, appointment, contact_method)
         except ValueError as error:
             if not form.errors.get('slot'):
                 form.add_error('slot', str(error))
@@ -1817,6 +1839,33 @@ def patient_book_appointment(request):
         'calendar_days': calendar_days,
         'free_count': slots.filter(starts_at__date__gte=calendar_start, starts_at__date__lte=calendar_start + timedelta(days=6)).count(),
         'busy_count': appointments.filter(scheduled_for__date__gte=calendar_start, scheduled_for__date__lte=calendar_start + timedelta(days=6)).count(),
+    })
+
+
+@login_required
+def patient_appointment_join(request, pk):
+    appointment = get_object_or_404(
+        Appointment.objects.select_related('patient', 'doctor', 'specialty'),
+        pk=pk,
+    )
+    blocked = patient_owner_redirect(request, appointment.patient)
+    if blocked:
+        return blocked
+    doctor_phone_number = doctor_phone(appointment.doctor)
+    whatsapp_url = ''
+    if doctor_phone_number:
+        whatsapp_url = whatsapp_web_url(
+            doctor_phone_number,
+            (
+                'Hola doctor/a. Soy paciente de Mi Doctor Virtual y tengo una cita '
+                f'el {appointment.scheduled_for:%d/%m/%Y %H:%M}.'
+            ),
+        )
+    log_action(request, 'abrir_sala_cita', appointment.patient, f'Cita {appointment.pk} - {appointment.channel}')
+    return render(request, 'care/patient_appointment_join.html', {
+        'appointment': appointment,
+        'doctor_phone': doctor_phone_number,
+        'whatsapp_url': whatsapp_url,
     })
 
 

@@ -38,6 +38,8 @@
         <strong>{{ appointment.scheduled_for|date:"d/m/Y H:i" }}</strong>
         <p>{{ appointment.reason }}</p>
         <span>{{ appointment.specialty.name|default:"Medicina general" }} - {{ appointment.get_status_display }}</span>
+        <small>{{ appointment.channel|default:"Medio por confirmar" }}</small>
+        <a class="primary" href="{% url 'patient_appointment_join' appointment.pk %}">Conectarme</a>
       {% endif %}
     {% empty %}
       <p>No tiene citas pendientes.</p>
